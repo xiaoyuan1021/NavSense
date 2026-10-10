@@ -1,5 +1,5 @@
 // obstacle_perception / stats.cpp
-// 【你手写】分阶段耗时统计 + EWMA 平滑（SPEC §5.5）
+// 分阶段耗时统计 + EWMA 平滑（SPEC §5.5）
 #include "obstacle_perception/stats.hpp"
 
 #include <cmath>
@@ -10,28 +10,45 @@ namespace obstacle_perception {
 StageStats::StageStats(double alpha) : alpha_(alpha) {}
 
 void StageStats::update(const StageTiming& timing, const PipelineResult& result) {
-  // TODO(你, W7)：
-  //   - frame_count_++
-  //   - total_ms_sum_ += timing.total_ms
-  //   - 对每个阶段做 EWMA： smoothed_.x = alpha*timing.x + (1-alpha)*smoothed_.x
-  //   - last_ = timing; last_result_ = result;
-  (void)timing;
-  (void)result;
+  ++frame_count_;
+  total_ms_sum_ += timing.total_ms;
+
+  // EWMA：smoothed = alpha * new + (1 - alpha) * smoothed
+  const double a = alpha_;
+  smoothed_.tf_ms = a * timing.tf_ms + (1.0 - a) * smoothed_.tf_ms;
+  smoothed_.filter_ms = a * timing.filter_ms + (1.0 - a) * smoothed_.filter_ms;
+  smoothed_.ground_ms = a * timing.ground_ms + (1.0 - a) * smoothed_.ground_ms;
+  smoothed_.cluster_ms = a * timing.cluster_ms + (1.0 - a) * smoothed_.cluster_ms;
+  smoothed_.features_ms = a * timing.features_ms + (1.0 - a) * smoothed_.features_ms;
+  smoothed_.total_ms = a * timing.total_ms + (1.0 - a) * smoothed_.total_ms;
+
+  last_ = timing;
+  last_result_ = result;
 }
 
 double StageStats::averageFps() const {
-  // TODO(你, W7)：frame_count_ == 0 或 total_ms_sum_ <= 0 → 0；
-  //               否则 fps = frame_count_ * 1000.0 / (total_ms_sum_ / frame_count_ * frame_count_)
-  //               即 fps = 1000.0 / 平均单帧耗时
-  return 0.0;
+  if (frame_count_ == 0 || total_ms_sum_ <= 0.0) {
+    return 0.0;
+  }
+  // fps = 帧数 / 总时间(s) = frame_count * 1000 / total_ms_sum
+  return static_cast<double>(frame_count_) * 1000.0 / total_ms_sum_;
 }
 
 std::string StageStats::summary() const {
-  // TODO(你, W7)：拼出下面这种一行摘要（示例）：
-  // [stats] pts_in=32140 after_filter=2899 ground=8120 clusters=7
-  //         | tf 1.2 | filter 8.4 | ground 12.7 | cluster 18.3 | feat 1.1 | total 41.7 ms (fps 23.9)
   std::ostringstream oss;
-  oss << "[stats] TODO: 尚未实现（W7 任务）";
+  oss.setf(std::ios::fixed);
+  oss.precision(1);
+  oss << "[stats] pts_in=" << last_result_.points_in
+      << " after_filter=" << last_result_.points_after_filter
+      << " ground=" << last_result_.points_ground
+      << " clusters=" << last_result_.total_clusters
+      << " | tf " << smoothed_.tf_ms
+      << " | filter " << smoothed_.filter_ms
+      << " | ground " << smoothed_.ground_ms
+      << " | cluster " << smoothed_.cluster_ms
+      << " | feat " << smoothed_.features_ms
+      << " | total " << smoothed_.total_ms << " ms"
+      << " (fps " << averageFps() << ")";
   return oss.str();
 }
 
