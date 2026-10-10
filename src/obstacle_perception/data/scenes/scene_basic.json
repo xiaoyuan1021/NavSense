@@ -1,0 +1,25 @@
+{
+  "name": "basic",
+  "description": "空旷场地，3 个立方体障碍。用于功能验证与精度基线。",
+  "frame_id": "camera_link",
+  "sensor": {
+    "xyz": [0.0, 0.0, 0.60],
+    "rpy_deg": [0.0, 0.0, 0.0]
+  },
+  "ground": {
+    "enabled": true,
+    "x": [-1.0, 6.0],
+    "y": [-1.5, 1.5],
+    "z": 0.0,
+    "spacing": 0.05,
+    "noise_sigma": 0.008
+  },
+  "obstacles": [
+    {"id": 1, "center": [2.00,  0.40, 0.40], "size": [0.40, 0.40, 0.80], "yaw_deg":   0.0, "spacing": 0.04},
+    {"id": 2, "center": [3.50, -0.80, 0.35], "size": [0.50, 0.50, 0.70], "yaw_deg":  20.0, "spacing": 0.04},
+    {"id": 3, "center": [4.80,  1.00, 0.50], "size": [0.60, 0.60, 1.00], "yaw_deg": -10.0, "spacing": 0.04}
+  ],
+  "clutter": [],
+  "noise_points": 200,
+  "random_seed": 42
+}

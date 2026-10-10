@@ -1,0 +1,47 @@
+# ---- 构建产物 ----
+build/
+install/
+log/
+
+# ---- ROS2 ----
+*.bag
+*.db3
+*.mcap
+bag/
+src/*/data/bags/
+
+# ---- IDE / 编辑器 ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---- 编译中间产物 ----
+*.o
+*.so
+*.a
+*.d
+compile_commands.json
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- 运行时输出 ----
+output/
+*.csv
+*.log
+!docs/*.md
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+
+# ---- 个人文件（不进开源仓库）----
+docs/RESUME_POOL_A.md
+docs/RESUME_POOL_B.md
+docs/JOB_PLAN.md
+docs/ZHIKU_DEEP_DIVE.md

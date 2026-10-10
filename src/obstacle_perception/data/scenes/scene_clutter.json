@@ -1,0 +1,34 @@
+{
+  "name": "clutter",
+  "description": "8 个真实障碍 + 地面低矮杂物（clutter），用于考验误检控制。",
+  "frame_id": "camera_link",
+  "sensor": {
+    "xyz": [0.0, 0.0, 0.60],
+    "rpy_deg": [0.0, 0.0, 0.0]
+  },
+  "ground": {
+    "enabled": true,
+    "x": [-1.0, 7.0],
+    "y": [-2.0, 2.0],
+    "z": 0.0,
+    "spacing": 0.05,
+    "noise_sigma": 0.008
+  },
+  "obstacles": [
+    {"id": 1, "center": [1.60, -0.60, 0.30], "size": [0.35, 0.35, 0.60], "yaw_deg":   0.0, "spacing": 0.04},
+    {"id": 2, "center": [2.40,  0.90, 0.40], "size": [0.45, 0.45, 0.80], "yaw_deg":  15.0, "spacing": 0.04},
+    {"id": 3, "center": [3.20, -1.20, 0.25], "size": [0.40, 0.30, 0.50], "yaw_deg": -25.0, "spacing": 0.04},
+    {"id": 4, "center": [3.80,  0.20, 0.55], "size": [0.60, 0.60, 1.10], "yaw_deg":  40.0, "spacing": 0.04},
+    {"id": 5, "center": [4.60,  1.40, 0.35], "size": [0.50, 0.50, 0.70], "yaw_deg":   0.0, "spacing": 0.04},
+    {"id": 6, "center": [5.20, -0.90, 0.45], "size": [0.55, 0.40, 0.90], "yaw_deg":  10.0, "spacing": 0.04},
+    {"id": 7, "center": [6.00,  0.60, 0.30], "size": [0.40, 0.40, 0.60], "yaw_deg": -15.0, "spacing": 0.04},
+    {"id": 8, "center": [6.60, -1.50, 0.40], "size": [0.50, 0.50, 0.80], "yaw_deg":  30.0, "spacing": 0.04}
+  ],
+  "clutter": [
+    {"id": -1, "center": [2.00, -1.60, 0.04], "size": [0.30, 0.30, 0.08], "yaw_deg": 0.0, "spacing": 0.03},
+    {"id": -2, "center": [4.10, -1.70, 0.05], "size": [0.35, 0.25, 0.10], "yaw_deg": 0.0, "spacing": 0.03},
+    {"id": -3, "center": [5.60,  1.70, 0.03], "size": [0.40, 0.30, 0.06], "yaw_deg": 0.0, "spacing": 0.03}
+  ],
+  "noise_points": 400,
+  "random_seed": 42
+}

@@ -1,0 +1,45 @@
+# obstacle_perception 参数文件
+# 节点全名：/obstacle_perception
+# 说明：所有阈值都在这里，代码里不写死数字。调参记录写进 docs/DESIGN.md。
+
+/obstacle_perception:
+  ros__parameters:
+    # ---------- 输入 ----------
+    input_mode: "pointcloud"                    # pointcloud | depth
+    input_topic: "/synth/points"                # 配 tools/synth_cloud_pub.py
+    depth_topic: "/camera/depth/image_rect_raw"
+    camera_info_topic: "/camera/camera_info"
+    output_frame: "base_link"                   # 输出坐标系（下游按这个系做决策）
+    tf_timeout_s: 0.05                          # 单帧 tf 查询超时（秒）
+
+    # ---------- 降采样 ----------
+    voxel_leaf_size: 0.05                       # 体素边长 (m)；<=0 表示不降采样
+
+    # ---------- ROI 直通滤波（output_frame 下，单位 m）----------
+    roi_min: [-2.0, -1.5, -0.30]                # 相机一般看不到车后，x 从 -2 起
+    roi_max: [6.0, 1.5, 2.00]                   # 前方 6 m，高度到 2 m
+
+    # ---------- 地面分割 ----------
+    ground_method: "ransac"                     # ransac | pcl_sac | none
+    ground_distance_threshold: 0.03             # 点到平面距离阈值 (m)
+    ground_max_iterations: 100
+    ground_angle_tol_deg: 10.0                  # 法向与 Z 轴最大夹角（防把墙当地面）
+    ground_min_inlier_ratio: 0.15               # 内点率低于此值 → 本帧地面不可信
+    random_seed: 42                             # 固定种子，保证可复现
+
+    # ---------- 聚类 ----------
+    cluster_method: "hand"                      # hand | pcl
+    cluster_tolerance: 0.15                     # 邻域半径 (m)
+    cluster_min_points: 15
+    cluster_max_points: 5000
+
+    # ---------- 输出 ----------
+    max_obstacles: 64
+    min_confidence: 0.3                         # 低于此置信度不发布
+    publish_debug_clouds: true
+    publish_markers: true
+
+    # ---------- 性能 ----------
+    use_sim_time: false
+    thread_count: 1                             # >1 时启用 MultiThreadedExecutor（W9 强化）
+    log_stats_period_s: 1.0
