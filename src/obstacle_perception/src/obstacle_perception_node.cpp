@@ -1,16 +1,19 @@
 // obstacle_perception / obstacle_perception_node.cpp
-// 【骨架 AI 辅助 / 回调逻辑你手写】
-//   - 参数声明、话题与 QoS 创建、tf/pipeline 成员构造 —— 已给出（样板代码）
-//   - cloudCallback 的完整流程 + 消息填充 + MarkerArray —— 你手写（W2–W6）
-//
-// W2 过关动作：能逐行讲清这个文件在干什么（尤其两个 QoS 为什么不同）。
+// ROS2 节点：参数 / 话题 / QoS 样板 + cloudCallback 完整流程（SPEC §2.1）。
+// 两个 QoS：输入 BestEffort（传感器数据，低延迟允许丢帧）；输出 Reliable（给决策，不可丢）。
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <string>
 
+#include <obstacle_perception_interfaces/msg/obstacle.hpp>
 #include <obstacle_perception_interfaces/msg/obstacle_array.hpp>
+#include <pcl/point_cloud.h>
+#include <pcl/point_types.h>
+#include <pcl_conversions/pcl_conversions.h>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
+#include <visualization_msgs/msg/marker.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 
 #include "obstacle_perception/frame_transform.hpp"
@@ -98,6 +101,7 @@ class ObstaclePerceptionNode : public rclcpp::Node {
     tf_timeout_s_ = get_parameter("tf_timeout_s").as_double();
     publish_debug_clouds_ = get_parameter("publish_debug_clouds").as_bool();
     publish_markers_ = get_parameter("publish_markers").as_bool();
+    log_stats_period_s_ = get_parameter("log_stats_period_s").as_double();
 
     config_.voxel_leaf_size = static_cast<float>(get_parameter("voxel_leaf_size").as_double());
     const auto rmin = get_parameter("roi_min").as_double_array();
@@ -126,38 +130,157 @@ class ObstaclePerceptionNode : public rclcpp::Node {
     config_.min_confidence = static_cast<float>(get_parameter("min_confidence").as_double());
   }
 
-  // ─────────────────────── 回调（你手写，W2–W6） ───────────────────────
+  // ─────────────────────────── 回调 ───────────────────────────
   void cloudCallback(sensor_msgs::msg::PointCloud2::ConstSharedPtr msg) {
-    // TODO(你, W2–W6)：完整流程如下 —— 每一步都可以先打印日志确认走通，再往下接
-    //
-    // 0) 记录入口时间戳 rclcpp::Time stamp(msg->header.stamp)
-    // 1) sensor_msgs::PointCloud2 → pcl::PointCloud<PointXYZ>
-    //      pcl::fromROSMsg(*msg, *cloud)
-    // 2) CloudPtr transformed;
-    //      transformer_->transformCloud(cloud, transformed, msg->header.frame_id, stamp)
-    //      失败 → 直接 return（限流 warning 已在 FrameTransformer 里）
-    // 3) PipelineResult res = pipeline_->process(transformed);
-    // 4) stats_->update(pipeline_->lastTiming(), res);
-    //      按 log_stats_period_s 周期打印 stats_->summary()
-    // 5) 组装 obstacle_perception_interfaces::msg::ObstacleArray 并发布到 pub_obstacles_
-    //      （header.frame_id = output_frame_，stamp 用入口时间戳）
-    // 6) 组装 visualization_msgs::msg::MarkerArray（CUBE + TEXT_VIEW_FACING）发布到 pub_markers_
-    // 7) 若 publish_debug_clouds_：把 pipeline_->filteredCloud() / groundCloud() /
-    //      nongroundCloud() 用 pcl::toROSMsg 转回去并发布
-    //
-    // 提示：先把 1)→2)→3) 打印出来，确认数据在流动，再做 5)/6)/7)。
+    const rclcpp::Time stamp(msg->header.stamp);
 
-    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 2000,
-                         "received cloud: %u points, frame='%s' (TODO: 接入 pipeline)",
-                         msg->width * msg->height, msg->header.frame_id.c_str());
+    // 1) PointCloud2 → pcl
+    auto cloud = std::make_shared<Cloud>();
+    pcl::fromROSMsg(*msg, *cloud);
+
+    // 2) tf：整片点云一次性变换到 base_link；失败丢帧（warning 已限流）
+    const auto tf_t0 = std::chrono::steady_clock::now();
+    CloudPtr transformed;
+    const bool tf_ok =
+        transformer_->transformCloud(cloud, transformed, msg->header.frame_id, stamp);
+    const double tf_ms = std::chrono::duration<double, std::milli>(
+                             std::chrono::steady_clock::now() - tf_t0)
+                             .count();
+    if (!tf_ok || !transformed) {
+      return;
+    }
+
+    // 3) 纯算法流水线
+    const PipelineResult res = pipeline_->process(transformed);
+
+    // 4) 统计（补上 tf 阶段耗时）+ 周期打印
+    StageTiming timing = pipeline_->lastTiming();
+    timing.tf_ms = tf_ms;
+    timing.total_ms += tf_ms;
+    stats_->update(timing, res);
+
+    const auto now = get_clock()->now();
+    if (last_stats_log_.nanoseconds() == 0 ||
+        (now - last_stats_log_).seconds() >= log_stats_period_s_) {
+      RCLCPP_INFO(get_logger(), "%s", stats_->summary().c_str());
+      last_stats_log_ = now;
+    }
+
+    // 5) ObstacleArray
+    obstacle_perception_interfaces::msg::ObstacleArray arr;
+    arr.header.frame_id = output_frame_;
+    arr.header.stamp = msg->header.stamp;
+    arr.total_clusters = res.total_clusters;
+    arr.obstacles.reserve(res.obstacles.size());
+    for (const auto& f : res.obstacles) {
+      obstacle_perception_interfaces::msg::Obstacle o;
+      o.header = arr.header;
+      o.id = f.id;
+      o.centroid.x = f.centroid.x();
+      o.centroid.y = f.centroid.y();
+      o.centroid.z = f.centroid.z();
+      o.dimensions.x = f.dimensions.x();
+      o.dimensions.y = f.dimensions.y();
+      o.dimensions.z = f.dimensions.z();
+      o.min_pt.x = f.min_pt.x();
+      o.min_pt.y = f.min_pt.y();
+      o.min_pt.z = f.min_pt.z();
+      o.max_pt.x = f.max_pt.x();
+      o.max_pt.y = f.max_pt.y();
+      o.max_pt.z = f.max_pt.z();
+      o.distance = f.distance;
+      o.height = f.height;
+      o.point_count = f.point_count;
+      o.confidence = f.confidence;
+      arr.obstacles.push_back(o);
+    }
+    pub_obstacles_->publish(arr);
+
+    // 6) rviz 标记：包围盒 + ID 文本
+    if (publish_markers_) {
+      pub_markers_->publish(buildMarkers(arr));
+    }
+
+    // 7) 调试点云
+    if (publish_debug_clouds_) {
+      publishDebugCloud(pub_filtered_, pipeline_->filteredCloud(), msg->header.stamp);
+      publishDebugCloud(pub_ground_, pipeline_->groundCloud(), msg->header.stamp);
+      publishDebugCloud(pub_nonground_, pipeline_->nongroundCloud(), msg->header.stamp);
+    }
+  }
+
+  visualization_msgs::msg::MarkerArray buildMarkers(
+      const obstacle_perception_interfaces::msg::ObstacleArray& arr) const {
+    visualization_msgs::msg::MarkerArray ma;
+
+    // 先清空上一帧的标记，避免障碍物减少后残留旧框
+    visualization_msgs::msg::Marker del;
+    del.action = visualization_msgs::msg::Marker::DELETEALL;
+    ma.markers.push_back(del);
+
+    for (const auto& o : arr.obstacles) {
+      visualization_msgs::msg::Marker box;
+      box.header = arr.header;
+      box.ns = "obstacle_boxes";
+      box.id = static_cast<int>(o.id);
+      box.type = visualization_msgs::msg::Marker::CUBE;
+      box.action = visualization_msgs::msg::Marker::ADD;
+      box.pose.position = o.centroid;
+      box.pose.orientation.w = 1.0;
+      // 尺寸过小的包围盒给个下限，保证远处障碍在 rviz 里仍可见
+      box.scale.x = std::max(0.05, o.dimensions.x);
+      box.scale.y = std::max(0.05, o.dimensions.y);
+      box.scale.z = std::max(0.05, o.dimensions.z);
+      box.color.r = 1.0F;
+      box.color.g = 0.45F;
+      box.color.b = 0.1F;
+      box.color.a = 0.55F;
+      ma.markers.push_back(box);
+
+      visualization_msgs::msg::Marker text;
+      text.header = arr.header;
+      text.ns = "obstacle_labels";
+      text.id = static_cast<int>(o.id);
+      text.type = visualization_msgs::msg::Marker::TEXT_VIEW_FACING;
+      text.action = visualization_msgs::msg::Marker::ADD;
+      text.pose.position.x = o.centroid.x;
+      text.pose.position.y = o.centroid.y;
+      text.pose.position.z = o.max_pt.z + 0.12;
+      text.pose.orientation.w = 1.0;
+      text.scale.z = 0.18;
+      text.color.r = 1.0F;
+      text.color.g = 1.0F;
+      text.color.b = 1.0F;
+      text.color.a = 0.95F;
+      char buf[64];
+      std::snprintf(buf, sizeof(buf), "#%u %.2fm", o.id, o.distance);
+      text.text = buf;
+      ma.markers.push_back(text);
+    }
+    return ma;
+  }
+
+  void publishDebugCloud(const rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr& pub,
+                         const CloudConstPtr& cloud,
+                         const builtin_interfaces::msg::Time& stamp) {
+    if (!pub || !cloud) {
+      return;
+    }
+    sensor_msgs::msg::PointCloud2 msg;
+    pcl::toROSMsg(*cloud, msg);
+    msg.header.frame_id = output_frame_;
+    msg.header.stamp = stamp;
+    pub->publish(msg);
   }
 
   // ─────────────────────────── 成员 ───────────────────────────
   std::string input_topic_;
   std::string output_frame_;
   double tf_timeout_s_{0.05};
+  double log_stats_period_s_{1.0};
   bool publish_debug_clouds_{true};
   bool publish_markers_{true};
+  rclcpp::Time last_stats_log_{0, 0, RCL_ROS_TIME};
 
   PipelineConfig config_;
   std::unique_ptr<FrameTransformer> transformer_;
@@ -179,7 +302,7 @@ int main(int argc, char** argv) {
 
   auto node = std::make_shared<obstacle_perception::ObstaclePerceptionNode>();
 
-  // TODO(你, W9 强化)：thread_count > 1 时改用 MultiThreadedExecutor + CallbackGroup
+  // TODO(W9 强化)：thread_count > 1 时改用 MultiThreadedExecutor + CallbackGroup
   rclcpp::spin(node);
   rclcpp::shutdown();
   return 0;
