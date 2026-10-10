@@ -91,7 +91,6 @@ class ObstaclePerceptionNode : public rclcpp::Node {
     declare_parameter<bool>("publish_debug_clouds", true);
     declare_parameter<bool>("publish_markers", true);
 
-    declare_parameter<bool>("use_sim_time", false);
     declare_parameter<int>("thread_count", 1);
     declare_parameter<double>("log_stats_period_s", 1.0);
   }
