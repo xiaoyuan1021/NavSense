@@ -1,48 +1,146 @@
 // obstacle_perception / pipeline.cpp
-// 【你手写】流水线编排（SPEC §8 实现顺序）。核心算法在各自模块里，这里负责串起来 + 计时。
+// 流水线编排：filter → ground → cluster → features + 分阶段计时。
+// 纯算法层，不依赖 ROS；tf 由节点负责（SPEC §2.1）。
 #include "obstacle_perception/pipeline.hpp"
 
 #include <chrono>
+#include <cmath>
 
 namespace obstacle_perception {
 
+namespace {
+
+double elapsedMs(const std::chrono::steady_clock::time_point& t0) {
+  return std::chrono::duration<double, std::milli>(
+             std::chrono::steady_clock::now() - t0)
+      .count();
+}
+
+PointFilter::Params makeFilterParams(const PipelineConfig& c) {
+  PointFilter::Params p;
+  p.voxel_leaf_size = c.voxel_leaf_size;
+  p.roi_min = c.roi_min;
+  p.roi_max = c.roi_max;
+  return p;
+}
+
+GroundSegmenter::Params makeGroundParams(const PipelineConfig& c) {
+  GroundSegmenter::Params p;
+  p.distance_threshold = c.ground_distance_threshold;
+  p.max_iterations = c.ground_max_iterations;
+  p.angle_tol_deg = c.ground_angle_tol_deg;
+  p.min_inlier_ratio = c.ground_min_inlier_ratio;
+  p.seed = c.random_seed;
+  return p;
+}
+
+ClusterExtractor::Params makeClusterParams(const PipelineConfig& c) {
+  ClusterExtractor::Params p;
+  p.tolerance = c.cluster_tolerance;
+  p.min_points = c.cluster_min_points;
+  p.max_points = c.cluster_max_points;
+  return p;
+}
+
+}  // namespace
+
 PerceptionPipeline::PerceptionPipeline(const PipelineConfig& config)
     : cfg_(config),
-      filter_(PointFilter::Params{}),
-      ground_(GroundSegmenter::Params{}),
-      cluster_(ClusterExtractor::Params{}),
-      features_(FeatureExtractor::Params{}) {
-  // TODO(你, W2-W3)：把 cfg_ 映射到各子模块的 Params。
-  //   建议单独写一个私有函数 rebuildModules()，setConfig() 里也调它，
-  //   这样 ros2 param set 之后重新生效。
-}
+      filter_(makeFilterParams(config)),
+      ground_(makeGroundParams(config)),
+      cluster_(makeClusterParams(config)),
+      features_(FeatureExtractor::Params{}),
+      filtered_(new Cloud),
+      ground_cloud_(new Cloud),
+      nonground_cloud_(new Cloud) {}
 
 void PerceptionPipeline::setConfig(const PipelineConfig& config) {
   cfg_ = config;
-  // TODO(你, W3)：这里调用 rebuildModules()
+  // 重建子模块，使 ros2 param set 后立即生效
+  filter_ = PointFilter(makeFilterParams(config));
+  ground_ = GroundSegmenter(makeGroundParams(config));
+  cluster_ = ClusterExtractor(makeClusterParams(config));
 }
 
 PipelineResult PerceptionPipeline::process(const CloudConstPtr& cloud) {
   PipelineResult result;
-
-  // TODO(你, W2-W6)：按 SPEC §2.1 的数据流实现：
-  //   t0 = steady_clock::now()
-  //   1) filter_ .apply(cloud)                       → filtered_，计时 → timing_.filter_ms
-  //   2) ground_.segment(filtered_, cfg_.ground_method)
-  //        计时 → timing_.ground_ms
-  //        按 ground_indices / nonground_indices 拆出 ground_cloud_ / nonground_cloud_
-  //   3) cluster_.extract(nonground_cloud_, nonground_indices, cfg_.cluster_method)
-  //        计时 → timing_.cluster_ms
-  //        result.total_clusters = clusters.size()
-  //   4) features_.extract(...)  计时 → timing_.features_ms
-  //        result.obstacles = 结果
-  //   5) 填 points_in / points_after_filter / points_ground / total_ms = 各阶段之和
+  timing_ = StageTiming{};
 
   if (!cloud) {
     return result;
   }
   result.points_in = static_cast<uint32_t>(cloud->size());
   result.tf_ok = true;
+
+  if (cloud->empty()) {
+    filtered_.reset(new Cloud);
+    ground_cloud_.reset(new Cloud);
+    nonground_cloud_.reset(new Cloud);
+    return result;
+  }
+
+  // ① 降采样 + ROI
+  auto t0 = std::chrono::steady_clock::now();
+  filtered_ = filter_.apply(cloud);
+  timing_.filter_ms = elapsedMs(t0);
+
+  result.points_after_filter = static_cast<uint32_t>(filtered_->size());
+  if (filtered_->empty()) {
+    ground_cloud_.reset(new Cloud);
+    nonground_cloud_.reset(new Cloud);
+    timing_.total_ms = timing_.filter_ms;
+    return result;
+  }
+
+  // ② 地面分割（ground / nonground 索引指向 filtered_）
+  t0 = std::chrono::steady_clock::now();
+  const GroundResult ground =
+      ground_.segment(filtered_, cfg_.ground_method);
+  timing_.ground_ms = elapsedMs(t0);
+  result.points_ground = static_cast<uint32_t>(ground.ground_indices.size());
+
+  // 拆出调试用点云（ground 绿 / nonground 白，由节点发布）
+  ground_cloud_.reset(new Cloud);
+  nonground_cloud_.reset(new Cloud);
+  ground_cloud_->reserve(ground.ground_indices.size());
+  nonground_cloud_->reserve(ground.nonground_indices.size());
+  for (int idx : ground.ground_indices) {
+    ground_cloud_->push_back((*filtered_)[static_cast<std::size_t>(idx)]);
+  }
+  for (int idx : ground.nonground_indices) {
+    nonground_cloud_->push_back((*filtered_)[static_cast<std::size_t>(idx)]);
+  }
+
+  // ③ 欧氏聚类（在整片 filtered_ 上做，索引语义与测试一致）
+  t0 = std::chrono::steady_clock::now();
+  const ClusterResult clusters =
+      cluster_.extract(filtered_, ground.nonground_indices, cfg_.cluster_method);
+  timing_.cluster_ms = elapsedMs(t0);
+  result.total_clusters = static_cast<uint32_t>(clusters.clusters.size());
+
+  // ④ 特征提取
+  // ground_z：地面平面在参考原点处的高度；地面不可信时 has_ground=false
+  FeatureExtractor::Params fparams;
+  fparams.min_confidence = cfg_.min_confidence;
+  fparams.reference_origin = cfg_.reference_origin;
+  fparams.has_ground = ground.valid;
+  if (ground.valid && std::fabs(ground.plane.c) > 1e-6F) {
+    fparams.ground_z =
+        -(ground.plane.a * cfg_.reference_origin.x() +
+          ground.plane.b * cfg_.reference_origin.y() + ground.plane.d) /
+        ground.plane.c;
+  } else {
+    fparams.ground_z = 0.0F;
+    fparams.has_ground = false;
+  }
+  features_ = FeatureExtractor(fparams);
+
+  t0 = std::chrono::steady_clock::now();
+  result.obstacles = features_.extract(*filtered_, clusters, cfg_.max_obstacles);
+  timing_.features_ms = elapsedMs(t0);
+
+  timing_.total_ms = timing_.filter_ms + timing_.ground_ms +
+                     timing_.cluster_ms + timing_.features_ms;
   return result;
 }
 
