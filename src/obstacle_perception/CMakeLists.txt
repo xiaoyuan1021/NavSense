@@ -42,7 +42,7 @@ target_include_directories(obstacle_perception_core PUBLIC
   $<INSTALL_INTERFACE:include>
   ${PCL_INCLUDE_DIRS}
 )
-target_link_libraries(obstacle_perception_core PUBLIC ${PCL_LIBRARIES})
+target_link_libraries(obstacle_perception_core ${PCL_LIBRARIES})
 target_compile_definitions(obstacle_perception_core PUBLIC ${PCL_DEFINITIONS})
 
 ament_target_dependencies(obstacle_perception_core
