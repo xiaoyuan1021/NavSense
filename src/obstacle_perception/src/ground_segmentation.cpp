@@ -201,7 +201,6 @@ bool GroundSegmenter::fitPlanePcl(const Cloud& cloud, PlaneModel& out_plane,
   seg.setMethodType(pcl::SAC_RANSAC);
   seg.setDistanceThreshold(params_.distance_threshold);
   seg.setMaxIterations(params_.max_iterations);
-  seg.setRandomSeed(params_.seed);
 
   // setInputCloud 需要 shared_ptr；用不拷贝的别名指针
   Cloud::ConstPtr cloud_ptr(&cloud, [](const Cloud*) {});
