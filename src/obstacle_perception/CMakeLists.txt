@@ -20,6 +20,7 @@ find_package(visualization_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_sensor_msgs REQUIRED)
+find_package(pcl_conversions REQUIRED)
 find_package(obstacle_perception_interfaces REQUIRED)
 
 # PCL: 只用 common/filters/search/kdtree/segmentation 这几块
@@ -46,7 +47,7 @@ target_compile_definitions(obstacle_perception_core PUBLIC ${PCL_DEFINITIONS})
 
 ament_target_dependencies(obstacle_perception_core
   rclcpp sensor_msgs geometry_msgs std_msgs visualization_msgs
-  tf2 tf2_ros tf2_sensor_msgs obstacle_perception_interfaces
+  tf2 tf2_ros tf2_sensor_msgs pcl_conversions obstacle_perception_interfaces
 )
 
 # ---------- node executable ----------
@@ -99,5 +100,5 @@ endif()
 
 ament_export_include_directories(include)
 ament_export_libraries(obstacle_perception_core)
-ament_export_dependencies(rclcpp sensor_msgs tf2_ros obstacle_perception_interfaces)
+ament_export_dependencies(rclcpp sensor_msgs tf2_ros pcl_conversions obstacle_perception_interfaces)
 ament_package()

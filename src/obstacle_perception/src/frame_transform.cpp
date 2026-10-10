@@ -1,10 +1,12 @@
 // obstacle_perception / frame_transform.cpp
-// 【你手写】tf2 用法是 ROS2 核心技能（SPEC §5.4）。构造部分已给出，查变换逻辑留给你。
+// tf2 用法是 ROS2 核心技能（SPEC §5.4）。
 #include "obstacle_perception/frame_transform.hpp"
 
 #include <pcl/common/transforms.h>
+#include <tf2/exceptions.h>
 
 #include <cmath>
+#include <string>
 
 namespace obstacle_perception {
 
@@ -21,30 +23,56 @@ FrameTransformer::FrameTransformer(rclcpp::Node* node,
 bool FrameTransformer::lookup(const std::string& source_frame,
                               const rclcpp::Time& stamp,
                               Eigen::Matrix4f& out_matrix) {
-  // TODO(你, W3)：
-  //   1) buffer_.lookupTransform(target_frame_, source_frame, stamp, timeout_s_)  → tf2::Transform → Eigen::Matrix4f
-  //      或用 tf2::eigenToTransform 反向；推荐：直接拿 transformStamped，按行填 4x4
-  //   2) 成功 → 填 out_matrix，返回 true
-  //   3) 失败 → catch (const tf2::TransformException& e)
-  //        - 限流打 warning：距离 last_warn_time_ 超过 1 秒才打（用 clock_->now()）
-  //        - 返回 false，不抛异常
-  (void)source_frame;
-  (void)stamp;
-  out_matrix = Eigen::Matrix4f::Identity();
-  return false;
+  try {
+    const auto tf_stamped = buffer_.lookupTransform(
+        target_frame_, source_frame, stamp,
+        rclcpp::Duration::from_seconds(timeout_s_));
+
+    // geometry_msgs Transform → Eigen 4x4（旋转来自四元数，平移直填）
+    const auto& t = tf_stamped.transform.translation;
+    const auto& q = tf_stamped.transform.rotation;
+    const Eigen::Quaternionf quat(static_cast<float>(q.w), static_cast<float>(q.x),
+                                 static_cast<float>(q.y), static_cast<float>(q.z));
+
+    out_matrix = Eigen::Matrix4f::Identity();
+    out_matrix.block<3, 3>(0, 0) = quat.toRotationMatrix();
+    out_matrix(0, 3) = static_cast<float>(t.x);
+    out_matrix(1, 3) = static_cast<float>(t.y);
+    out_matrix(2, 3) = static_cast<float>(t.z);
+    return true;
+  } catch (const tf2::TransformException& ex) {
+    // 限流 warning（≥1 s 才打一次），避免输入断流时刷屏
+    const auto now = clock_->now();
+    if (last_warn_time_.nanoseconds() == 0 ||
+        (now - last_warn_time_).seconds() >= 1.0) {
+      RCLCPP_WARN(rclcpp::get_logger("frame_transform"),
+                  "tf lookup failed (%s -> %s): %s", source_frame.c_str(),
+                  target_frame_.c_str(), ex.what());
+      last_warn_time_ = now;
+    }
+    out_matrix = Eigen::Matrix4f::Identity();
+    return false;
+  }
 }
 
 bool FrameTransformer::transformCloud(const CloudConstPtr& in,
                                       CloudPtr& out,
                                       const std::string& source_frame,
                                       const rclcpp::Time& stamp) {
-  // TODO(你, W3)：
-  //   1) lookup(source_frame, stamp, mat)，失败 → out = nullptr，返回 false
-  //   2) pcl::transformPointCloud(*in, *out, mat)
-  //   3) out->header.frame_id = target_frame_（保住 frame 名，方便调试）
-  (void)in; (void)source_frame; (void)stamp;
   out.reset();
-  return false;
+  if (!in) {
+    return false;
+  }
+
+  Eigen::Matrix4f mat = Eigen::Matrix4f::Identity();
+  if (!lookup(source_frame, stamp, mat)) {
+    return false;
+  }
+
+  out.reset(new Cloud);
+  pcl::transformPointCloud(*in, *out, mat);
+  out->header.frame_id = target_frame_;
+  return true;
 }
 
 }  // namespace obstacle_perception
