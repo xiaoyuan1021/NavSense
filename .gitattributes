@@ -1,0 +1,6 @@
+# 统一 LF，避免跨平台 checkout 引入 CRLF（Python shebang 会坏）
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
