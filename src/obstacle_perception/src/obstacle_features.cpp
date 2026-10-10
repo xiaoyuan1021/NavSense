@@ -98,7 +98,8 @@ float FeatureExtractor::computeConfidence(uint32_t point_count,
   const float shape_score =
       1.0F - std::max(0.0F, (min_xy - 1.5F) / 1.5F);
 
-  return std::clamp(0.7F * size_score + 0.3F * shape_score, 0.0F, 1.0F);
+  const float score = 0.7F * size_score + 0.3F * shape_score;
+  return std::max(0.0F, std::min(score, 1.0F));
 }
 
 }  // namespace obstacle_perception
