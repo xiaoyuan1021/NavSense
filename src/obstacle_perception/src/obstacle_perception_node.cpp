@@ -2,6 +2,7 @@
 // ROS2 节点：参数 / 话题 / QoS 样板 + cloudCallback 完整流程（SPEC §2.1）。
 // 两个 QoS：输入 BestEffort（传感器数据，低延迟允许丢帧）；输出 Reliable（给决策，不可丢）。
 #include <chrono>
+#include <cstdio>
 #include <functional>
 #include <memory>
 #include <string>
