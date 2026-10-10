@@ -1,12 +1,53 @@
 // obstacle_perception / kdtree_cluster.cpp
-// 【你手写】W5 的核心任务。实现前请先读 docs/SPEC.md §5.2。
+// 欧氏聚类：KD-Tree 半径搜索 + BFS（手写，主线） / PCL EuclideanCluster（基准）。
+// 实现契约见 docs/SPEC.md §5.2。
 #include "obstacle_perception/kdtree_cluster.hpp"
 
-#include <algorithm>
+#include <pcl/point_cloud.h>
+#include <pcl/search/kdtree.h>
+#include <pcl/segmentation/extract_clusters.h>
+
+#include <chrono>
 #include <cmath>
+#include <limits>
 #include <queue>
 
 namespace obstacle_perception {
+
+namespace {
+// 构造一个不拥有所有权的 ConstPtr 别名，避免把整片点云拷贝进 KD-Tree
+Cloud::ConstPtr aliasCloud(const Cloud& cloud) {
+  return Cloud::ConstPtr(&cloud, [](const Cloud*) {});
+}
+
+void computeBboxAndCentroid(const Cloud& cloud,
+                            const std::vector<int>& indices,
+                            Cluster& cluster) {
+  cluster.indices = indices;
+  if (indices.empty()) {
+    return;
+  }
+  Eigen::Vector3f mn = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+  Eigen::Vector3f mx = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
+  Eigen::Vector3f sum = Eigen::Vector3f::Zero();
+  for (int idx : indices) {
+    const auto& p = cloud[idx];
+    const Eigen::Vector3f v(p.x, p.y, p.z);
+    mn = mn.cwiseMin(v);
+    mx = mx.cwiseMax(v);
+    sum += v;
+  }
+  cluster.min_pt = mn;
+  cluster.max_pt = mx;
+  cluster.centroid = sum / static_cast<float>(indices.size());
+}
+
+double elapsedMs(const std::chrono::steady_clock::time_point& t0) {
+  return std::chrono::duration<double, std::milli>(
+             std::chrono::steady_clock::now() - t0)
+      .count();
+}
+}  // namespace
 
 ClusterExtractor::ClusterExtractor(const Params& params) : params_(params) {}
 
@@ -30,57 +71,186 @@ ClusterResult ClusterExtractor::extract(const CloudConstPtr& cloud,
 ClusterResult ClusterExtractor::extractHand(const Cloud& cloud,
                                             const std::vector<int>& indices) const {
   ClusterResult result;
+  const auto t0 = std::chrono::steady_clock::now();
 
-  // TODO(你, W5)：BFS / Flood-Fill（SPEC §5.2）
-  //
-  // 数据结构建议：
-  //   std::vector<char> visited(cloud.size(), 0);
-  //   std::vector<std::vector<int>> clusters;   // 每簇存的点索引
-  //
-  // 流程：
-  //   for (int seed : indices)
-  //     if (visited[seed]) continue;
-  //     std::queue<int> q; q.push(seed); visited[seed] = 1;
-  //     std::vector<int> cur;
-  //     while (!q.empty())
-  //       int p = q.front(); q.pop(); cur.push_back(p);
-  //       for (int nb : regionQuery(cloud, indices, p))
-  //         if (!visited[nb]) { visited[nb] = 1; q.push(nb); }
-  //     if ((int)cur.size() >= params_.min_points && (int)cur.size() <= params_.max_points)
-  //       clusters.push_back(cur);
-  //
-  // 然后对每簇算 min_pt / max_pt / centroid 填入 Cluster。
-  // 计时：写入 result.elapsed_ms。
-  //
-  // 注意：regionQuery 内部是否用 KD-Tree 由 params_.use_kdtree 决定。
-  //      默认必须走 KD-Tree；暴力分支只用于性能对比实验。
+  // 成员标记：只在 indices 集合内的点参与聚类
+  std::vector<char> in_set(cloud.size(), 0);
+  for (int idx : indices) {
+    if (idx >= 0 && static_cast<std::size_t>(idx) < cloud.size()) {
+      in_set[static_cast<std::size_t>(idx)] = 1;
+    }
+  }
 
-  (void)cloud;
-  (void)indices;
+  // KD-Tree 在整个 cloud 上只建一次（效率红线，见 SPEC §5.2）
+  pcl::search::KdTree<PointT>::Ptr tree;
+  if (params_.use_kdtree) {
+    tree.reset(new pcl::search::KdTree<PointT>);
+    tree->setInputCloud(aliasCloud(cloud));
+  }
+
+  std::vector<char> visited(cloud.size(), 0);
+  std::vector<std::vector<int>> raw_clusters;
+
+  for (int seed : indices) {
+    if (seed < 0 || static_cast<std::size_t>(seed) >= cloud.size()) {
+      continue;
+    }
+    if (visited[static_cast<std::size_t>(seed)]) {
+      continue;
+    }
+
+    // BFS / Flood-Fill 扩展一个簇
+    std::queue<int> q;
+    q.push(seed);
+    visited[static_cast<std::size_t>(seed)] = 1;
+    std::vector<int> cur;
+    while (!q.empty()) {
+      const int p = q.front();
+      q.pop();
+      cur.push_back(p);
+
+      if (params_.use_kdtree && tree) {
+        std::vector<int> nn_idx;
+        std::vector<float> nn_dist;
+        if (tree->radiusSearch(cloud[p], params_.tolerance, nn_idx, nn_dist) > 0) {
+          for (int nb : nn_idx) {
+            if (in_set[static_cast<std::size_t>(nb)] &&
+                !visited[static_cast<std::size_t>(nb)]) {
+              visited[static_cast<std::size_t>(nb)] = 1;
+              q.push(nb);
+            }
+          }
+        }
+      } else {
+        // 暴力搜索（仅用于 KD-Tree vs 暴力 的对比实验）
+        const float tol2 = params_.tolerance * params_.tolerance;
+        for (int idx : indices) {
+          if (idx < 0 || static_cast<std::size_t>(idx) >= cloud.size() ||
+              visited[static_cast<std::size_t>(idx)]) {
+            continue;
+          }
+          const float dx = cloud[idx].x - cloud[p].x;
+          const float dy = cloud[idx].y - cloud[p].y;
+          const float dz = cloud[idx].z - cloud[p].z;
+          if (dx * dx + dy * dy + dz * dz <= tol2) {
+            visited[static_cast<std::size_t>(idx)] = 1;
+            q.push(idx);
+          }
+        }
+      }
+    }
+
+    const int size = static_cast<int>(cur.size());
+    if (size >= params_.min_points && size <= params_.max_points) {
+      raw_clusters.push_back(std::move(cur));
+    }
+  }
+
+  result.clusters.reserve(raw_clusters.size());
+  for (auto& raw : raw_clusters) {
+    Cluster cluster;
+    computeBboxAndCentroid(cloud, raw, cluster);
+    result.clusters.push_back(std::move(cluster));
+  }
+  result.elapsed_ms = elapsedMs(t0);
   return result;
 }
 
 std::vector<int> ClusterExtractor::regionQuery(const Cloud& cloud,
                                                const std::vector<int>& indices,
                                                int query_index) const {
-  // TODO(你, W5)：
-  //   use_kdtree == true  → 用 pcl::search::KdTree / pcl::KdTreeFLANN 做 radiusSearch
-  //                         （注意：KD-Tree 要在整个 cloud 上建一次，不要每点重建！）
-  //   use_kdtree == false → 暴力遍历 indices，|p - q| <= tolerance 的留下（仅供对比）
-  // 返回的是点索引（指向 cloud），不是 indices 数组的下标。
-  (void)cloud; (void)indices; (void)query_index;
-  return {};
+  std::vector<int> out;
+  if (query_index < 0 ||
+      static_cast<std::size_t>(query_index) >= cloud.size()) {
+    return out;
+  }
+
+  if (!params_.use_kdtree) {
+    // 暴力 O(n)
+    const float tol2 = params_.tolerance * params_.tolerance;
+    for (int idx : indices) {
+      if (idx < 0 || static_cast<std::size_t>(idx) >= cloud.size()) {
+        continue;
+      }
+      const float dx = cloud[idx].x - cloud[query_index].x;
+      const float dy = cloud[idx].y - cloud[query_index].y;
+      const float dz = cloud[idx].z - cloud[query_index].z;
+      if (dx * dx + dy * dy + dz * dz <= tol2) {
+        out.push_back(idx);
+      }
+    }
+    return out;
+  }
+
+  // KD-Tree 半径搜索（单次查询接口；BFS 主路径在 extractHand 里复用同一棵树）
+  std::vector<char> in_set(cloud.size(), 0);
+  for (int idx : indices) {
+    if (idx >= 0 && static_cast<std::size_t>(idx) < cloud.size()) {
+      in_set[static_cast<std::size_t>(idx)] = 1;
+    }
+  }
+
+  pcl::search::KdTree<PointT> tree;
+  tree.setInputCloud(aliasCloud(cloud));
+  std::vector<int> nn_idx;
+  std::vector<float> nn_dist;
+  if (tree.radiusSearch(cloud[query_index], params_.tolerance, nn_idx, nn_dist) > 0) {
+    for (int nb : nn_idx) {
+      if (in_set[static_cast<std::size_t>(nb)]) {
+        out.push_back(nb);
+      }
+    }
+  }
+  return out;
 }
 
 ClusterResult ClusterExtractor::extractPcl(const Cloud& cloud,
                                            const std::vector<int>& indices) const {
-  // TODO(你, W5, 对比实验用)：
-  //   1) 构造 indices 子点云（pcl::ExtractIndices 或手工拷贝）
-  //   2) pcl::EuclideanClusterExtraction<pcl::PointXYZ>
-  //      setClusterTolerance(cluster_tolerance) / setMinClusterSize / setMaxClusterSize
-  //   3) 把 PCL 输出的 cluster（子云下标）映射回原始 cloud 索引
-  (void)cloud; (void)indices;
-  return {};
+  ClusterResult result;
+  const auto t0 = std::chrono::steady_clock::now();
+
+  // 构造子点云 + 下标映射（子点云下标 → 原 cloud 下标）
+  Cloud::Ptr sub(new Cloud);
+  sub->reserve(indices.size());
+  std::vector<int> map_sub_to_orig;
+  map_sub_to_orig.reserve(indices.size());
+  for (int idx : indices) {
+    if (idx < 0 || static_cast<std::size_t>(idx) >= cloud.size()) {
+      continue;
+    }
+    sub->push_back(cloud[idx]);
+    map_sub_to_orig.push_back(idx);
+  }
+  if (sub->empty()) {
+    result.elapsed_ms = elapsedMs(t0);
+    return result;
+  }
+
+  pcl::search::KdTree<PointT>::Ptr tree(new pcl::search::KdTree<PointT>);
+  tree->setInputCloud(sub);
+
+  std::vector<pcl::PointIndices> cluster_indices;
+  pcl::EuclideanClusterExtraction<PointT> ec;
+  ec.setClusterTolerance(params_.tolerance);
+  ec.setMinClusterSize(params_.min_points);
+  ec.setMaxClusterSize(params_.max_points);
+  ec.setSearchMethod(tree);
+  ec.setInputCloud(sub);
+  ec.extract(cluster_indices);
+
+  result.clusters.reserve(cluster_indices.size());
+  for (const auto& ci : cluster_indices) {
+    std::vector<int> orig_indices;
+    orig_indices.reserve(ci.indices.size());
+    for (int si : ci.indices) {
+      orig_indices.push_back(map_sub_to_orig[static_cast<std::size_t>(si)]);
+    }
+    Cluster cluster;
+    computeBboxAndCentroid(cloud, orig_indices, cluster);
+    result.clusters.push_back(std::move(cluster));
+  }
+  result.elapsed_ms = elapsedMs(t0);
+  return result;
 }
 
 }  // namespace obstacle_perception
