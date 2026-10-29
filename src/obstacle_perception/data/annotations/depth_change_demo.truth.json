@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "provenance": "Authored from synthetic scenario design: removal begins at frame 10. No changes during occlusion, near surface or invalid depth phases.",
+  "events": [
+    {"kind": "removed", "category": "chair", "frame_id": "map", "onset_ns": 1000000000, "deadline_ns": 1500000000, "before": [2, 0, 0], "after": null}
+  ]
+}

@@ -75,6 +75,7 @@ install(PROGRAMS
   tools/eval_accuracy.py
   tools/export_synthetic_replay.py
   tools/replay_changes.py
+  tools/evaluate_changes.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -84,7 +85,7 @@ install(FILES tools/change_detection.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/depth_visibility.py DESTINATION lib/${PROJECT_NAME})
 
 # 场景配置文件
-install(DIRECTORY data/scenes data/observations
+install(DIRECTORY data/scenes data/observations data/annotations
   DESTINATION share/${PROJECT_NAME}/data
 )
 
@@ -101,6 +102,9 @@ if(BUILD_TESTING)
   add_test(NAME test_depth_visibility
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_depth_visibility.py -v)
+  add_test(NAME test_evaluate_changes
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_evaluate_changes.py -v)
 
   ament_add_gtest(test_ground_segmentation test/test_ground_segmentation.cpp)
   target_link_libraries(test_ground_segmentation obstacle_perception_core)

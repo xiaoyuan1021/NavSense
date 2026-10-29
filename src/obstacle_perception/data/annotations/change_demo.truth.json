@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "provenance": "Authored from synthetic scenario design, not detector predictions. Regression fixture, not independent real-world benchmark.",
+  "events": [
+    {"kind": "moved", "category": "chair", "frame_id": "map", "onset_ns": 100000000, "deadline_ns": 600000000, "before": [0, 0, 0], "after": [0.5, 0, 0]},
+    {"kind": "added", "category": "box", "frame_id": "map", "onset_ns": 400000000, "deadline_ns": 900000000, "before": null, "after": [2, 0, 0]},
+    {"kind": "removed", "category": "chair", "frame_id": "map", "onset_ns": 1000000000, "deadline_ns": 1500000000, "before": [0.5, 0, 0], "after": null}
+  ]
+}
