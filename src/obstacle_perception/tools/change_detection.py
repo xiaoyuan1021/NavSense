@@ -226,7 +226,7 @@ class ChangeDetector:
                 record.reset()
                 state(record, 'uncertain', 'localization_unreliable' if not frame.localization_ok
                       else 'detections_unavailable')
-            return {'timestamp_ns': frame.timestamp_ns, 'states': states, 'events': events}
+            return {'timestamp_ns': frame.timestamp_ns, 'frame_id': self.frame_id, 'states': states, 'events': events}
 
         # Require a unique edge on BOTH ends. Never choose arbitrarily among
         # same-class neighbours; all involved observations remain unresolved.
@@ -323,4 +323,4 @@ class ChangeDetector:
                     state(record, 'added', 'single_observation')
                 else:
                     state(record, 'uncertain', 'pending_added')
-        return {'timestamp_ns': frame.timestamp_ns, 'states': states, 'events': events}
+        return {'timestamp_ns': frame.timestamp_ns, 'frame_id': self.frame_id, 'states': states, 'events': events}
