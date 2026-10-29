@@ -78,6 +78,7 @@ install(PROGRAMS
   tools/evaluate_changes.py
   tools/compare_baselines.py
   tools/run_review_demo.py
+  tools/run_mission_demo.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -86,6 +87,7 @@ install(FILES tools/synthetic_scene.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/change_detection.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/depth_visibility.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/review_task.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/mission_controller.py DESTINATION lib/${PROJECT_NAME})
 
 # 场景配置文件
 install(DIRECTORY data/scenes data/observations data/annotations
@@ -115,6 +117,9 @@ if(BUILD_TESTING)
   add_test(NAME test_review_task
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_review_task.py -v)
+  add_test(NAME test_mission_controller
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_mission_controller.py -v)
 
   ament_add_gtest(test_ground_segmentation test/test_ground_segmentation.cpp)
   target_link_libraries(test_ground_segmentation obstacle_perception_core)
