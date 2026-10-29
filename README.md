@@ -21,7 +21,27 @@
 - **手写 vs PCL 双实现**：同一个模块两套实现，附带精度与耗时对比数据
 - **分阶段性能统计**：每帧输出 tf / filter / ground / cluster / feature 各阶段耗时
 - **无需硬件**：合成点云发布器按场景 JSON 生成可复现的测试数据，真值已知 → 可定量评估
-- **参数全外置**：所有阈值走 ROS2 参数，支持运行时调整
+- **参数外置**：阈值走 ROS2 参数；当前节点启动时加载，动态更新回调尚未实现
+
+## Obs3D 扩展进度
+
+按《Obs3D机器人项目规划》逐步增加环境变化感知。当前完成阶段 0 的第一步：
+独立于 ROS 的合成数据导出、坐标变换回归测试。现有感知代码尚未完成本环境下的
+ROS 编译和运行验收。跨轮次关联、多帧确认及深度可见性已有离线基线；SLAM 与导航尚未实现。
+
+新增[离线变化判断示例](docs/OFFLINE_CHANGES.md)：仅需 Python 标准库，支持保守关联、
+新增/移动/消失确认、遮挡保留不确定、定位失败门控及事件证据输出。
+另有[深度可见性回放](docs/DEPTH_VISIBILITY.md)，通过相机投影与深度比较自动生成可见性证据。
+
+离线复现（Python + NumPy，无需 ROS）：
+
+```bash
+python src/obstacle_perception/tools/export_synthetic_replay.py --scene src/obstacle_perception/data/scenes/scene_basic.json --output output/basic_replay.npz --frames 30 --rate 10
+python -m unittest discover -s src/obstacle_perception/test -p test_synthetic_replay.py -v
+```
+
+导出文件已存在时会拒绝覆盖，请换一个输出文件名。数据内容、读取方法、阶段核查和下一步见
+[Obs3D 阶段 0 核查](docs/OBS3D_STAGE0.md)。
 
 ## 快速开始
 

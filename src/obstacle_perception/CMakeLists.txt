@@ -73,17 +73,34 @@ install(DIRECTORY launch config
 install(PROGRAMS
   tools/synth_cloud_pub.py
   tools/eval_accuracy.py
+  tools/export_synthetic_replay.py
+  tools/replay_changes.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
+# Shared Python geometry, importable by scripts installed alongside it.
+install(FILES tools/synthetic_scene.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/change_detection.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/depth_visibility.py DESTINATION lib/${PROJECT_NAME})
+
 # 场景配置文件
-install(DIRECTORY data/scenes
+install(DIRECTORY data/scenes data/observations
   DESTINATION share/${PROJECT_NAME}/data
 )
 
 # ---------- tests ----------
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME test_synthetic_replay
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_synthetic_replay.py -v)
+  add_test(NAME test_change_detection
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_change_detection.py -v)
+  add_test(NAME test_depth_visibility
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_depth_visibility.py -v)
 
   ament_add_gtest(test_ground_segmentation test/test_ground_segmentation.cpp)
   target_link_libraries(test_ground_segmentation obstacle_perception_core)

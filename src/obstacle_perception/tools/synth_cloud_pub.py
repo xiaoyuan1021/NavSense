@@ -11,10 +11,10 @@
 
 import argparse
 import json
-import math
 import os
 
 import numpy as np
+from synthetic_scene import generate_points, sensor_pose, world_to_sensor
 import rclpy
 from geometry_msgs.msg import TransformStamped
 from rclpy.node import Node
@@ -41,73 +41,6 @@ def default_scene_path():
         return os.path.normpath(os.path.join(here, '..', 'data', 'scenes', 'scene_basic.json'))
 
 
-def box_surface_points(center, size, yaw_deg, spacing):
-    """生成一个立方体除底面外的表面点（在"地面朝上"的假设下，底面看不到）。"""
-    cx, cy, cz = [float(v) for v in center]
-    sx, sy, sz = [float(v) for v in size]
-    hx, hy, hz = sx / 2.0, sy / 2.0, sz / 2.0
-
-    xs = np.arange(-hx, hx + 1e-9, spacing) if hx > 0 else np.array([0.0])
-    ys = np.arange(-hy, hy + 1e-9, spacing) if hy > 0 else np.array([0.0])
-    zs = np.arange(-hz, hz + 1e-9, spacing) if hz > 0 else np.array([0.0])
-    if xs.size < 1:
-        xs = np.array([0.0])
-    if ys.size < 1:
-        ys = np.array([0.0])
-    if zs.size < 1:
-        zs = np.array([0.0])
-
-    parts = []
-    yy, zz = np.meshgrid(ys, zs)
-    for x in (xs[0], xs[-1]):
-        parts.append(np.stack([np.full(yy.size, x), yy.ravel(), zz.ravel()], axis=1))
-    xx, zz2 = np.meshgrid(xs, zs)
-    for y in (ys[0], ys[-1]):
-        parts.append(np.stack([xx.ravel(), np.full(xx.size, y), zz2.ravel()], axis=1))
-    xx2, yy2 = np.meshgrid(xs, ys)
-    parts.append(np.stack([xx2.ravel(), yy2.ravel(), np.full(xx2.size, zs[-1])], axis=1))
-
-    pts = np.concatenate(parts, axis=0)
-    th = math.radians(float(yaw_deg))
-    c, s = math.cos(th), math.sin(th)
-    rot = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
-    return pts @ rot.T + np.array([cx, cy, cz], dtype=float)
-
-
-def generate_points(scene, rng):
-    parts = []
-    ground = scene.get('ground', {})
-    if ground.get('enabled', True):
-        xs = np.arange(ground['x'][0], ground['x'][1] + 1e-9, ground['spacing'])
-        ys = np.arange(ground['y'][0], ground['y'][1] + 1e-9, ground['spacing'])
-        xx, yy = np.meshgrid(xs, ys)
-        z = np.full(xx.size, float(ground.get('z', 0.0)))
-        plane = np.stack([xx.ravel(), yy.ravel(), z], axis=1)
-        sigma = float(ground.get('noise_sigma', 0.0))
-        if sigma > 0.0:
-            plane = plane + rng.normal(0.0, sigma, plane.shape)
-        parts.append(plane)
-
-    for key in ('obstacles', 'clutter'):
-        for box in scene.get(key, []):
-            parts.append(box_surface_points(box['center'], box['size'],
-                                            box.get('yaw_deg', 0.0),
-                                            float(box.get('spacing', 0.04))))
-
-    pts = np.concatenate(parts, axis=0) if parts else np.zeros((0, 3))
-
-    n_noise = int(scene.get('noise_points', 0))
-    if n_noise > 0 and 'ground' in scene:
-        g = scene['ground']
-        noise = np.stack([
-            rng.uniform(g['x'][0], g['x'][1], n_noise),
-            rng.uniform(g['y'][0], g['y'][1], n_noise),
-            rng.uniform(0.0, 0.15, n_noise),
-        ], axis=1)
-        pts = np.concatenate([pts, noise], axis=0)
-    return pts
-
-
 def to_cloud2(points, frame_id, stamp):
     msg = PointCloud2()
     msg.header.stamp = stamp
@@ -128,11 +61,11 @@ def to_cloud2(points, frame_id, stamp):
 
 
 class SynthCloudPublisher(Node):
-    def __init__(self, scene, topic, frame_id, rate_hz, sensor_xyz):
+    def __init__(self, scene, topic, frame_id, rate_hz):
         super().__init__('synth_cloud_pub')
         self.scene = scene
         self.frame_id = frame_id
-        self.sensor_xyz = np.array(sensor_xyz, dtype=float)
+        self.sensor_xyz, self.sensor_quaternion, self.sensor_rotation = sensor_pose(scene)
         self.rng = np.random.default_rng(int(scene.get('random_seed', 42)))
         self.points = self._build()
 
@@ -148,7 +81,7 @@ class SynthCloudPublisher(Node):
     def _build(self):
         world = generate_points(self.scene, self.rng)
         # 世界坐标 -> 传感器坐标系（传感器在场景里的位置即原点）
-        return world - self.sensor_xyz
+        return world_to_sensor(world, self.sensor_xyz, self.sensor_rotation)
 
     def _broadcast_static_tf(self):
         t = TransformStamped()
@@ -158,7 +91,10 @@ class SynthCloudPublisher(Node):
         t.transform.translation.x = float(self.sensor_xyz[0])
         t.transform.translation.y = float(self.sensor_xyz[1])
         t.transform.translation.z = float(self.sensor_xyz[2])
-        t.transform.rotation.w = 1.0
+        t.transform.rotation.x = float(self.sensor_quaternion[0])
+        t.transform.rotation.y = float(self.sensor_quaternion[1])
+        t.transform.rotation.z = float(self.sensor_quaternion[2])
+        t.transform.rotation.w = float(self.sensor_quaternion[3])
         self.tf_broadcaster.sendTransform([t])
 
     def _tick(self):
@@ -181,10 +117,9 @@ def main():
         scene = json.load(f)
 
     frame_id = args.frame or scene.get('frame_id', 'camera_link')
-    sensor_xyz = scene.get('sensor', {}).get('xyz', [0.0, 0.0, 0.0])
 
     rclpy.init()
-    node = SynthCloudPublisher(scene, args.topic, frame_id, args.rate, sensor_xyz)
+    node = SynthCloudPublisher(scene, args.topic, frame_id, args.rate)
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:

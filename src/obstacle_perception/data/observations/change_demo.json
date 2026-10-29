@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic observations only; visibility is annotated, not inferred from depth.",
+  "baseline": {
+    "timestamp_ns": 0,
+    "frame_id": "map",
+    "localization_ok": true,
+    "detections": [
+      {
+        "category": "chair",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "evidence": "synthetic/chair/0"
+      }
+    ]
+  },
+  "frames": [
+    {
+      "timestamp_ns": 100000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "chair",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "evidence": "synthetic/chair/0.5"
+        }
+      ]
+    },
+    {
+      "timestamp_ns": 200000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "chair",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "evidence": "synthetic/chair/0.5"
+        }
+      ]
+    },
+    {
+      "timestamp_ns": 300000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "chair",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "evidence": "synthetic/chair/0.5"
+        }
+      ]
+    },
+    {
+      "timestamp_ns": 400000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "chair",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "evidence": "synthetic/chair/0.5"
+        },
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ]
+    },
+    {
+      "timestamp_ns": 500000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "chair",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "evidence": "synthetic/chair/0.5"
+        },
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ]
+    },
+    {
+      "timestamp_ns": 600000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "chair",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "evidence": "synthetic/chair/0.5"
+        },
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ]
+    },
+    {
+      "timestamp_ns": 700000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ],
+      "visibility": {
+        "obj-0001": "occluded"
+      }
+    },
+    {
+      "timestamp_ns": 800000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ],
+      "visibility": {
+        "obj-0001": "occluded"
+      }
+    },
+    {
+      "timestamp_ns": 900000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ],
+      "visibility": {
+        "obj-0001": "occluded"
+      }
+    },
+    {
+      "timestamp_ns": 1000000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ],
+      "visibility": {
+        "obj-0001": "clear"
+      }
+    },
+    {
+      "timestamp_ns": 1100000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ],
+      "visibility": {
+        "obj-0001": "clear"
+      }
+    },
+    {
+      "timestamp_ns": 1200000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [
+        {
+          "category": "box",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "evidence": "synthetic/box/2"
+        }
+      ],
+      "visibility": {
+        "obj-0001": "clear"
+      }
+    }
+  ]
+}

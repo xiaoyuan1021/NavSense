@@ -1,0 +1,958 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic depth geometry: occluded, surface still present, invalid depth, then empty space. Not a real camera recording.",
+  "baseline": {
+    "timestamp_ns": 0,
+    "frame_id": "map",
+    "localization_ok": true,
+    "detections": [
+      {
+        "category": "chair",
+        "position": [
+          2,
+          0,
+          0
+        ],
+        "evidence": "synthetic/reference/chair"
+      }
+    ]
+  },
+  "frames": [
+    {
+      "timestamp_ns": 100000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 100000000,
+        "evidence": "synthetic/depth/1",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 200000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 200000000,
+        "evidence": "synthetic/depth/2",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 300000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 300000000,
+        "evidence": "synthetic/depth/3",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 400000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 400000000,
+        "evidence": "synthetic/depth/4",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 500000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 500000000,
+        "evidence": "synthetic/depth/5",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 600000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 600000000,
+        "evidence": "synthetic/depth/6",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 700000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 700000000,
+        "evidence": "synthetic/depth/7",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 800000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 800000000,
+        "evidence": "synthetic/depth/8",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 900000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 900000000,
+        "evidence": "synthetic/depth/9",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 1000000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 1000000000,
+        "evidence": "synthetic/depth/10",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 1100000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 1100000000,
+        "evidence": "synthetic/depth/11",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 1200000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "detections": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 1200000000,
+        "evidence": "synthetic/depth/12",
+        "width": 5,
+        "height": 5,
+        "fx": 2,
+        "fy": 2,
+        "cx": 2,
+        "cy": 2,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        ]
+      }
+    }
+  ]
+}
