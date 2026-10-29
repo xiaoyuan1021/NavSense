@@ -164,6 +164,7 @@ class ChangeDetector:
         self.last_timestamp_ns = baseline.timestamp_ns
         self.records = {}
         self.next_id = 1
+        self.reference_context = None
         # Baseline is a curated reference capture, not an automatically confirmed map.
         for detection in baseline.detections:
             self._new_record(detection, confirmed=True)
@@ -182,6 +183,44 @@ class ChangeDetector:
         """Immutable snapshots; callers need no access to tracking internals."""
         return tuple(VisibilityTarget(r.object_id, r.position)
                      for r in self.records.values() if r.confirmed and r.present)
+
+    def export_reference(self, map_id, session_id):
+        """Export confirmed objects only; event history remains in patrol reports."""
+        from reference_store import ReferenceMap, ReferenceObject
+        if self.reference_context and (map_id != self.reference_context['map_id'] or
+                                       session_id != self.reference_context['session_id']):
+            raise ValueError('cannot relabel loaded reference map or active session')
+        objects = tuple(ReferenceObject(r.object_id,
+                        Detection(r.category, r.position, r.evidence, r.confidence, r.model_version), r.present)
+                        for r in self.records.values() if r.confirmed)
+        return ReferenceMap(map_id, session_id, self.frame_id, self.last_timestamp_ns,
+                            self.next_id, self.config, objects)
+
+    @classmethod
+    def from_reference(cls, reference, *, map_id, frame_id, session_id, timestamp_ns, localization_ok):
+        """Start a NEW patrol after verified relocalization in the same map.
+
+        This is not crash recovery: candidate counters and capture watermarks
+        are reset for a new sensor/clock session, never inferred from old time.
+        """
+        from reference_store import ReferenceMap
+        if not isinstance(reference, ReferenceMap):
+            raise ValueError('expected validated ReferenceMap')
+        if map_id != reference.map_id or frame_id != reference.frame_id:
+            raise ValueError('map identity or reference frame changed; explicit registration is required')
+        if not isinstance(session_id, str) or not session_id.strip() or session_id == reference.source_session_id:
+            raise ValueError('loading a reference requires a distinct new session ID')
+        detector = cls(Frame(timestamp_ns, frame_id, localization_ok), reference.config)
+        for obj in reference.objects:
+            d = obj.detection
+            detector.records[obj.object_id] = Record(obj.object_id, d.category, d.position, d.evidence,
+                confidence=d.confidence, model_version=d.model_version, present=obj.present,
+                last_unique_match_ns=timestamp_ns)
+        detector.next_id = reference.next_object_id
+        detector.reference_context = {'map_id': map_id, 'session_id': session_id,
+            'source_session_id': reference.source_session_id,
+            'reference_timestamp_ns': reference.captured_timestamp_ns}
+        return detector
 
     def _advance(self, record, detection, kind):
         record.last_unique_match_ns = self.last_timestamp_ns
@@ -227,6 +266,7 @@ class ChangeDetector:
                            'observation_confidence': detection.confidence if detection else None,
                            'supporting_observations': list(record.supporting_observations),
                            'algorithm_version': 'offline-baseline-v2',
+                           'reference_context': dict(self.reference_context) if self.reference_context else None,
                            'config': asdict(self.config)})
 
         for object_id, record in list(self.records.items()):
