@@ -72,6 +72,22 @@ class DepthView:
         if any(v is not None and type(v) not in (int, float) for row in self.depth for v in row):
             raise ValueError('depth samples must be numbers or null')
 
+    def unproject(self, u, v, depth_m):
+        """Rectified pixel + optical Z -> optical camera point (metres)."""
+        if not all(finite_number(x) for x in (u, v, depth_m)) or depth_m <= 0:
+            raise ValueError('pixel and positive depth must be finite')
+        return ((u-self.cx)*depth_m/self.fx, (v-self.cy)*depth_m/self.fy, depth_m)
+
+    def camera_to_reference(self, point):
+        """Inverse of the validated reference-to-camera rigid transform."""
+        if len(point) != 3 or not all(finite_number(x) for x in point):
+            raise ValueError('camera point must contain three finite numbers')
+        shifted = [point[i]-self.translation[i] for i in range(3)]
+        result = tuple(sum(self.rotation[j][i]*shifted[j] for j in range(3)) for i in range(3))
+        if not all(math.isfinite(x) for x in result):
+            raise ValueError('reference point overflow')
+        return result
+
     def classify(self, position, timestamp_ns):
         if len(position) != 3 or not all(finite_number(v) for v in position):
             raise ValueError('reference position must contain three finite values')

@@ -1,0 +1,900 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic depth-aligned detections, no manual 3D positions and no trained classifier. Occluded for three frames then removed.",
+  "baseline": {
+    "timestamp_ns": 0,
+    "frame_id": "map",
+    "localization_ok": true,
+    "image_width": 8,
+    "image_height": 8,
+    "model_version": "fixture-v1",
+    "detections_2d": [
+      {
+        "category": "chair",
+        "bbox_xyxy": [
+          0,
+          0,
+          8,
+          8
+        ],
+        "confidence": 0.9,
+        "evidence": "fixture/image"
+      }
+    ],
+    "depth_view": {
+      "reference_frame": "map",
+      "timestamp_ns": 0,
+      "evidence": "fixture/depth",
+      "width": 8,
+      "height": 8,
+      "fx": 4,
+      "fy": 4,
+      "cx": 3.5,
+      "cy": 3.5,
+      "reference_to_camera": {
+        "rotation": [
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            0,
+            -1
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ]
+      },
+      "depth_m": [
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ]
+    }
+  },
+  "frames": [
+    {
+      "timestamp_ns": 100000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "image_width": 8,
+      "image_height": 8,
+      "model_version": "fixture-v1",
+      "detections_2d": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 100000000,
+        "evidence": "fixture/depth",
+        "width": 8,
+        "height": 8,
+        "fx": 4,
+        "fy": 4,
+        "cx": 3.5,
+        "cy": 3.5,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 200000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "image_width": 8,
+      "image_height": 8,
+      "model_version": "fixture-v1",
+      "detections_2d": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 200000000,
+        "evidence": "fixture/depth",
+        "width": 8,
+        "height": 8,
+        "fx": 4,
+        "fy": 4,
+        "cx": 3.5,
+        "cy": 3.5,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 300000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "image_width": 8,
+      "image_height": 8,
+      "model_version": "fixture-v1",
+      "detections_2d": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 300000000,
+        "evidence": "fixture/depth",
+        "width": 8,
+        "height": 8,
+        "fx": 4,
+        "fy": 4,
+        "cx": 3.5,
+        "cy": 3.5,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 400000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "image_width": 8,
+      "image_height": 8,
+      "model_version": "fixture-v1",
+      "detections_2d": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 400000000,
+        "evidence": "fixture/depth",
+        "width": 8,
+        "height": 8,
+        "fx": 4,
+        "fy": 4,
+        "cx": 3.5,
+        "cy": 3.5,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 500000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "image_width": 8,
+      "image_height": 8,
+      "model_version": "fixture-v1",
+      "detections_2d": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 500000000,
+        "evidence": "fixture/depth",
+        "width": 8,
+        "height": 8,
+        "fx": 4,
+        "fy": 4,
+        "cx": 3.5,
+        "cy": 3.5,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "timestamp_ns": 600000000,
+      "frame_id": "map",
+      "localization_ok": true,
+      "image_width": 8,
+      "image_height": 8,
+      "model_version": "fixture-v1",
+      "detections_2d": [],
+      "depth_view": {
+        "reference_frame": "map",
+        "timestamp_ns": 600000000,
+        "evidence": "fixture/depth",
+        "width": 8,
+        "height": 8,
+        "fx": 4,
+        "fy": 4,
+        "cx": 3.5,
+        "cy": 3.5,
+        "reference_to_camera": {
+          "rotation": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              0
+            ]
+          ],
+          "translation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "depth_m": [
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        ]
+      }
+    }
+  ]
+}

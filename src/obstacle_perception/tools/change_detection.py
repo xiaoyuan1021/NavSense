@@ -39,6 +39,8 @@ class Detection:
     category: str
     position: tuple
     evidence: str
+    confidence: float = 1.0
+    model_version: str = 'unspecified'
 
     def __post_init__(self):
         if not isinstance(self.category, str) or not self.category.strip():
@@ -49,6 +51,10 @@ class Detection:
             raise ValueError('position must contain three finite numbers')
         if not isinstance(self.evidence, str) or not self.evidence.strip():
             raise ValueError('evidence reference must be nonempty')
+        if type(self.confidence) not in (int, float) or not math.isfinite(self.confidence) or not 0 <= self.confidence <= 1:
+            raise ValueError('confidence must be a finite number in [0, 1]')
+        if not isinstance(self.model_version, str) or not self.model_version.strip():
+            raise ValueError('model_version must be nonempty')
         object.__setattr__(self, 'position', tuple(self.position))
 
 
@@ -128,6 +134,8 @@ class Record:
     category: str
     position: tuple
     evidence: str
+    confidence: float = 1.0
+    model_version: str = 'unspecified'
     confirmed: bool = True
     present: bool = True
     candidate: tuple | None = None
@@ -164,7 +172,8 @@ class ChangeDetector:
         object_id = f'obj-{self.next_id:04d}'
         self.next_id += 1
         record = Record(object_id, detection.category, detection.position,
-                        detection.evidence, confirmed=confirmed,
+                        detection.evidence, confidence=detection.confidence,
+                        model_version=detection.model_version, confirmed=confirmed,
                         last_unique_match_ns=self.last_timestamp_ns)
         self.records[object_id] = record
         return record
@@ -186,7 +195,8 @@ class ChangeDetector:
         record.misses = 0
         record.supporting_observations.append({
             'timestamp_ns': self.last_timestamp_ns,
-            'position': detection.position, 'evidence': detection.evidence})
+            'position': detection.position, 'evidence': detection.evidence,
+            'confidence': detection.confidence, 'model_version': detection.model_version})
         return record.hits >= self.config.confirmations
 
     def process(self, frame):
@@ -206,11 +216,15 @@ class ChangeDetector:
             states.append({'object_id': record.object_id, 'category': record.category,
                            'position': record.position, 'status': status, 'reason': reason})
 
-        def event(record, kind, before, after, evidence):
+        def event(record, kind, before, after, evidence, detection=None):
             events.append({'object_id': record.object_id, 'category': record.category,
                            'kind': kind, 'timestamp_ns': frame.timestamp_ns,
                            'frame_id': self.frame_id, 'before': before, 'after': after,
                            'reference_evidence': record.evidence, 'evidence': evidence,
+                           'reference_model_version': record.model_version,
+                           'model_version': detection.model_version if detection else record.model_version,
+                           'reference_confidence': record.confidence,
+                           'observation_confidence': detection.confidence if detection else None,
                            'supporting_observations': list(record.supporting_observations),
                            'algorithm_version': 'offline-baseline-v2',
                            'config': asdict(self.config)})
@@ -260,9 +274,11 @@ class ChangeDetector:
                     continue
                 if self._advance(record, detection, kind):
                     before = record.position if record.confirmed else None
-                    event(record, kind, before, detection.position, detection.evidence)
+                    event(record, kind, before, detection.position, detection.evidence, detection)
                     record.position = detection.position
                     record.evidence = detection.evidence
+                    record.confidence = detection.confidence
+                    record.model_version = detection.model_version
                     record.confirmed = record.present = True
                     record.reset()
                     state(record, kind, 'consecutive_observations')
@@ -317,7 +333,7 @@ class ChangeDetector:
             if not reverse[i]:
                 record = self._new_record(detection, confirmed=False)
                 if self._advance(record, detection, 'added'):
-                    event(record, 'added', None, detection.position, detection.evidence)
+                    event(record, 'added', None, detection.position, detection.evidence, detection)
                     record.confirmed = True
                     record.reset()
                     state(record, 'added', 'single_observation')
