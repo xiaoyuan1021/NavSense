@@ -76,6 +76,7 @@ install(PROGRAMS
   tools/export_synthetic_replay.py
   tools/replay_changes.py
   tools/evaluate_changes.py
+  tools/compare_baselines.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -88,6 +89,7 @@ install(FILES tools/depth_visibility.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY data/scenes data/observations data/annotations
   DESTINATION share/${PROJECT_NAME}/data
 )
+install(FILES data/ablation_manifest.json DESTINATION share/${PROJECT_NAME}/data)
 
 # ---------- tests ----------
 if(BUILD_TESTING)
@@ -105,6 +107,9 @@ if(BUILD_TESTING)
   add_test(NAME test_evaluate_changes
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_evaluate_changes.py -v)
+  add_test(NAME test_compare_baselines
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_compare_baselines.py -v)
 
   ament_add_gtest(test_ground_segmentation test/test_ground_segmentation.cpp)
   target_link_libraries(test_ground_segmentation obstacle_perception_core)

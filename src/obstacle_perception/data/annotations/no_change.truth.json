@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "provenance": "Scenario design: object remains stationary throughout, including temporary detector dropout. No physical change events.",
+  "events": []
+}

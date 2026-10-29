@@ -116,7 +116,7 @@ class ChangeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Frame(1, 'map', 'false')
         with self.assertRaises(ValueError):
-            Config(confirmations=1)
+            Config(confirmations=0)
         with self.assertRaises(ValueError):
             Config(movement_distance=2)
         with self.assertRaises(ValueError):

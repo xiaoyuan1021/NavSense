@@ -114,8 +114,8 @@ class Config:
                 raise ValueError('distance thresholds must be finite and positive')
         if self.movement_distance >= self.association_distance:
             raise ValueError('movement_distance must be below association_distance')
-        if type(self.confirmations) is not int or self.confirmations < 2:
-            raise ValueError('confirmations must be an integer >= 2')
+        if type(self.confirmations) is not int or self.confirmations < 1:
+            raise ValueError('confirmations must be an integer >= 1')
         if type(self.max_gap_ns) is not int or self.max_gap_ns <= 0:
             raise ValueError('max_gap_ns must be a positive integer')
         if type(self.candidate_ttl_ns) is not int or self.candidate_ttl_ns <= 0:
@@ -316,6 +316,11 @@ class ChangeDetector:
         for i, detection in enumerate(frame.detections):
             if not reverse[i]:
                 record = self._new_record(detection, confirmed=False)
-                self._advance(record, detection, 'added')
-                state(record, 'uncertain', 'pending_added')
+                if self._advance(record, detection, 'added'):
+                    event(record, 'added', None, detection.position, detection.evidence)
+                    record.confirmed = True
+                    record.reset()
+                    state(record, 'added', 'single_observation')
+                else:
+                    state(record, 'uncertain', 'pending_added')
         return {'timestamp_ns': frame.timestamp_ns, 'states': states, 'events': events}

@@ -33,6 +33,7 @@ ROS 编译和运行验收。跨轮次关联、多帧确认及深度可见性已�
 新增/移动/消失确认、遮挡保留不确定、定位失败门控及事件证据输出。
 另有[深度可见性回放](docs/DEPTH_VISIBILITY.md)，通过相机投影与深度比较自动生成可见性证据。
 使用[事件级评估](docs/EVENT_EVALUATION.md)核对独立标注；完整交付范围和缺口见[实现状态](docs/IMPLEMENTATION_STATUS.md)。
+可运行[基线消融对比](docs/BASELINE_COMPARISON.md)，比较单帧、多帧及可见性规则在同一组场景中的结果。
 
 离线复现（Python + NumPy，无需 ROS）：
 

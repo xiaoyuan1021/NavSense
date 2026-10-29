@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {"name": "changes", "observations": "observations/change_demo.json", "truth": "annotations/change_demo.truth.json"},
+    {"name": "depth_occlusion", "observations": "observations/depth_change_demo.json", "truth": "annotations/depth_change_demo.truth.json"},
+    {"name": "temporary_miss", "observations": "observations/temporary_miss.json", "truth": "annotations/no_change.truth.json"},
+    {"name": "unchanged", "observations": "observations/unchanged.json", "truth": "annotations/no_change.truth.json"}
+  ]
+}
