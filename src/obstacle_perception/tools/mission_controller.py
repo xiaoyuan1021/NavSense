@@ -209,6 +209,15 @@ class MissionController:
             return []
         return self._stop('cancelled', 'user_cancelled')
 
+    def abort(self, reason, now_ns):
+        """Execution adapter fault: request stop without inventing a stop ACK."""
+        if not nonempty(reason):
+            raise ValueError('abort reason must be nonempty')
+        self._clock(now_ns)
+        if self.state in TERMINAL:
+            return []
+        return self._stop('failed', reason)
+
     def report(self):
         from copy import deepcopy
         end = self.finished_ns if self.finished_ns is not None else self.now_ns
