@@ -1,0 +1,69 @@
+# QML 感知控制台
+
+## 在当前虚拟机启动
+
+ROS2 位于 `/opt/ros/humble`，源码位于 `/home/xiaoyuan/projects/navsense`，
+项目编译结果位于该目录下的 `install/`。ROS/PCL 的系统包无需重复编译。
+
+在 Ubuntu 桌面打开终端：
+
+```bash
+cd ~/projects/navsense
+bash scripts/run_gui.sh
+```
+
+当前虚拟机也已添加应用菜单入口，按 Super 键搜索 `NavSense` 即可打开。
+
+也可加载 `/opt/ros/humble/setup.bash` 和项目 `install/setup.bash` 后执行：
+
+```bash
+ros2 run obstacle_perception navsense_gui.py
+```
+
+1. 点击“启动演示”：启动感知节点与默认合成点云，收到数据后显示实时框、位置和距离。
+2. 点击“打开 RViz”：独立窗口显示完整三维点云与障碍物标记。
+3. 点击“30 帧评估”：日志显示默认合成场景召回率、误检和质心误差。
+4. 点击“停止全部”或关闭窗口：结束本控制台启动的进程，包括 RViz。不会停止其他终端启动的节点。
+
+不要同时运行其他终端的同名感知/合成节点，避免同一话题混入多份数据。
+两秒未收到数据时，界面清空旧障碍物并显示等待/断流状态；正常的零障碍物帧仍属于实时数据。
+俯视图以 base_link 为坐标系，X 向前、Y 向左；障碍物编号只是当前帧序号，不是跨帧跟踪 ID。
+
+## 功能边界
+
+控制台目前完整串联的是“合成点云 → ROS 感知 → 障碍物 → 可视化/评估”。
+离线变化判断、RGB-D 同步、参考记录与任务调度仍按各自文档单独运行，尚未接入此界面；
+相机、SLAM、Nav2、仿真机器人和模型训练尚未构成完整系统。
+
+## 依赖与构建
+
+QML 使用 Qt Quick Controls 2，Python/PyQt5 后端订阅 ROS 消息并管理进程。
+当前 Ubuntu 已安装下列额外依赖；新机器可运行：
+
+```bash
+sudo apt install python3-pyqt5 python3-pyqt5.qtquick qml-module-qtquick2 \
+  qml-module-qtquick-window2 qml-module-qtquick-controls2 qml-module-qtquick-layouts
+source /opt/ros/humble/setup.bash
+cd ~/projects/navsense
+CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential
+```
+
+不需要 Qt Creator 即可运行。界面源文件是 `src/obstacle_perception/qml/Main.qml`，
+ROS 桥接与进程管理是 `src/obstacle_perception/tools/navsense_gui.py`。
+工作区采用普通安装，修改源文件后需要重新 `colcon build`。
+
+无显示器的集成验证（使用实际 ROS 消息）：
+
+```bash
+QT_QPA_PLATFORM=offscreen bash scripts/run_gui.sh --smoke-test
+QT_QPA_PLATFORM=offscreen python3 src/obstacle_perception/test/check_gui_runtime.py
+```
+
+测试加载实际 QML、重复调用启动检查防重入、采集至少 10 帧且最后检测 3 个障碍物，随后退出并清理子进程。
+第二条检查评估、停止、重启及子进程清理。须先加载 ROS 和工作区环境。
+在 Ubuntu 桌面终端执行 `bash scripts/run_gui.sh --smoke-test --screenshot /tmp/navsense-gui.png` 可保存实际窗口截图；offscreen 平台不保证支持窗口截图。
+截图与进程检查不能替代全部人工交互测试。
+
+设计参考：[Qt Quick Controls 官方入门](https://doc.qt.io/qt-6.12/qtquickcontrols-gettingstarted.html)。本项目使用 Ubuntu 自带 Qt 5.15，不要求升级 Qt 6。
+
+2026-10-31 验证：Ubuntu 图形会话 QML 测试收到超过 100 帧、3 个障碍物，正常退出无残留节点；运行时检查通过启动防重入、评估、停止、重启与退出清理。

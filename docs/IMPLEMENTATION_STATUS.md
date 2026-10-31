@@ -35,3 +35,5 @@
 11. VMware Ubuntu 根分区扩容至约 39 GB；完成 ROS2 Humble/PCL 项目编译安装、C++ 与全量 Python 测试、30 帧合成点云联调。补齐感知库头文件安装规则。环境、结果和运行命令见 [VMWARE_RUN.md](VMWARE_RUN.md)。
 
 环境策略：2026-10-31 使用 VMware Ubuntu 22.04，SSH、ROS2 Humble、PCL 与 colcon 已验证。合成点云 ROS 感知链路已跑通；当前任务未验证 RViz 场景显示，真实传感器与仿真导航仍未接入。
+
+12. 增加 [QML 感知控制台](GUI.md)，提供合成感知启动/停止、实时俯视图与障碍物列表、30 帧评估、独立 RViz 入口及日志。Ubuntu 图形会话加载和实际 ROS 收帧通过；集成检查覆盖启动防重入、评估、停止、重启和退出清理。离线变化判断与任务调度尚未接入 GUI。

@@ -28,6 +28,8 @@ python3 -m unittest discover -s src/obstacle_perception/test -p 'test_*.py'
 
 ## 启动合成点云演示
 
+推荐使用 [QML 图形控制台](GUI.md)：在 Ubuntu 桌面终端运行 `bash ~/projects/navsense/scripts/run_gui.sh`，点击“启动演示”。下面保留多终端方式。
+
 Ubuntu 桌面终端 A：
 
 ```bash

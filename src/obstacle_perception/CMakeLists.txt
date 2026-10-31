@@ -69,7 +69,7 @@ install(TARGETS
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
 
-install(DIRECTORY launch config
+install(DIRECTORY launch config qml
   DESTINATION share/${PROJECT_NAME}
 )
 
@@ -77,6 +77,7 @@ install(DIRECTORY include/ DESTINATION include)
 
 # 让 `ros2 run obstacle_perception synth_cloud_pub.py` 可用
 install(PROGRAMS
+  tools/navsense_gui.py
   tools/synth_cloud_pub.py
   tools/eval_accuracy.py
   tools/export_synthetic_replay.py
