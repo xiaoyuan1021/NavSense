@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.8)
 project(obstacle_perception)
 
+if(POLICY CMP0074)
+  cmake_policy(SET CMP0074 NEW)
+endif()
+
 if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 17)
   set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -68,6 +72,8 @@ install(TARGETS
 install(DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}
 )
+
+install(DIRECTORY include/ DESTINATION include)
 
 # 让 `ros2 run obstacle_perception synth_cloud_pub.py` 可用
 install(PROGRAMS

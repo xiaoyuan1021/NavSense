@@ -1,4 +1,7 @@
-# WSL2 + ROS2 Humble + PCL 环境搭建（Windows 用户专用）
+# ROS2 Humble + PCL 环境搭建
+
+> 当前使用 VMware Ubuntu 22.04。已完成的安装、编译验证和启动命令见
+> [VMWARE_RUN.md](VMWARE_RUN.md)。下面的 WSL 步骤仅作历史参考，当前无需安装 WSL。
 
 > 目标：在 Windows 上得到一个能编译、能跑 rviz2 的 ROS2 环境。全程约 1–2 小时。
 > 如果你已有 Ubuntu 物理机/虚拟机，跳到第 3 步。
@@ -149,7 +152,7 @@ colcon build --symlink-install --packages-select obstacle_perception_interfaces 
 source install/setup.bash
 ```
 
-**预期结果**：编译通过（此阶段算法是空实现，能编译但不干活）。
+**预期结果**：两个包编译通过；当前已实现滤波、地面分割、聚类与障碍物输出。
 
 > **注意**：`/mnt/d` 下编译较慢（跨文件系统 IO）。若嫌慢，可以把仓库复制到 WSL 家目录 `~/obstacle_perception` 编译，代码仍在 D 盘用编辑器改（或用 VS Code + WSL 插件直接在 WSL 里编辑）。
 
