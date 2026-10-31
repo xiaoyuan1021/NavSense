@@ -38,6 +38,8 @@ ROS 编译和运行验收。跨轮次关联、多帧确认及深度可见性已�
 另有[总体任务调度](docs/MISSION_CONTROLLER.md)，串联参考建立、巡视观测和复核，并处理断流、过期帧及未解决目标。
 通过[有界感知缓冲与执行接口](docs/MISSION_RUNTIME.md)串行处理任务及异步导航回调；真实 Nav2 驱动尚未接入。
 新增[RGB-D 三维观测转换](docs/RGBD_OBSERVATIONS.md)：从对齐深度与二维检测框估计参考系表面位置，保留检测分数、模型版本和深度诊断。
+
+[异步 RGB-D 同步](docs/RGBD_SYNCHRONIZATION.md)：对检测、深度、位姿进行有界时间配对，拒绝跨会话/相机/标定混用，记录过期与丢弃数量。
 支持[跨轮次参考记录](docs/REFERENCE_STORE.md)，保存已确认物体并在明确地图身份与重定位状态后开启新巡视会话。
 
 离线复现（Python + NumPy，无需 ROS）：

@@ -92,6 +92,7 @@ install(FILES tools/review_task.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/mission_controller.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/observation_buffer.py tools/mission_runtime.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/rgbd_observations.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/rgbd_sync.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/reference_store.py DESTINATION lib/${PROJECT_NAME})
 
 # 场景配置文件
@@ -131,6 +132,9 @@ if(BUILD_TESTING)
   add_test(NAME test_rgbd_observations
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_rgbd_observations.py -v)
+  add_test(NAME test_rgbd_sync
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_rgbd_sync.py -v)
   add_test(NAME test_reference_store
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_reference_store.py -v)
