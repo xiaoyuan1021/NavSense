@@ -1,12 +1,14 @@
 from pathlib import Path
 import sys
 import unittest
+import tempfile
 
 PACKAGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE / 'tools'))
 from mission_controller import MissionController, MissionConfig
 from review_task import Viewpoint, ReviewConfig
-from change_detection import Frame, Detection
+from change_detection import Frame, Detection, ChangeDetector, Config
+from reference_store import save_reference, load_reference
 
 
 def detection():
@@ -19,6 +21,83 @@ def frame(stamp, seen=False, visibility='occluded', localized=True, valid=True):
 
 
 class MissionTests(unittest.TestCase):
+    def reference(self):
+        detector = ChangeDetector(Frame(1000, 'map', True, (detection(),)),
+                                  Config(confirmations=2))
+        return detector.export_reference('room-v1', 'previous-patrol')
+
+    def load_mission(self, mission, reference=None, **overrides):
+        context = dict(map_id='room-v1', frame_id='map', session_id='new-patrol',
+                       localization_ok=True, now_ns=0)
+        context.update(overrides)
+        return mission.establish_reference(reference or self.reference(), **context)
+
+    def test_saved_reference_roundtrip_drives_review_and_next_export(self):
+        mission = self.mission()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'objects.json'
+            save_reference(self.reference(), path)
+            self.load_mission(mission, load_reference(path))
+        self.assertIsNone(mission.latest)
+        self.assertIsNone(mission.last_capture_ns)
+        mission.ingest(frame(10), 10)
+        mission.finish_patrol(11)
+        goal = mission.tick(12)[0]['goal_id']
+        mission.navigation_result(goal, 'succeeded', 13)
+        for stamp in (14, 15):
+            mission.ingest(frame(stamp, visibility='clear'), stamp)
+        mission.tick(16)
+        report = mission.report()
+        self.assertEqual(report['state'], 'completed')
+        self.assertEqual(report['detector_config']['confirmations'], 2)
+        self.assertEqual(report['events'][0]['kind'], 'removed')
+        self.assertEqual(report['events'][0]['reference_context']['source_session_id'], 'previous-patrol')
+        next_reference = mission.detector.export_reference('room-v1', 'new-patrol')
+        self.assertFalse(next_reference.objects[0].present)
+        report['reference_context']['map_id'] = 'tampered'
+        self.assertEqual(mission.report()['reference_context']['map_id'], 'room-v1')
+
+    def test_saved_reference_alone_cannot_complete_patrol(self):
+        mission = self.mission()
+        self.load_mission(mission)
+        mission.finish_patrol(1)
+        self.assertEqual(mission.reason, 'no_patrol_observations')
+
+    def test_saved_reference_does_not_disable_sensor_watchdog(self):
+        mission = self.mission(sensor_timeout_ns=100, max_observation_age_ns=30)
+        self.load_mission(mission)
+        mission.ingest(frame(0, seen=True), 1)
+        self.assertEqual(mission.dropped_observations, 1)
+        mission.tick(100)
+        self.assertEqual(mission.reason, 'sensor_timeout')
+
+    def test_invalid_reference_context_leaves_mission_uninitialized(self):
+        for overrides in ({'map_id': 'other'}, {'frame_id': 'odom'},
+                          {'session_id': 'previous-patrol'}, {'localization_ok': False},
+                          {'now_ns': -1}):
+            with self.subTest(overrides=overrides):
+                mission = self.mission()
+                before = mission.report()
+                with self.assertRaises(ValueError):
+                    self.load_mission(mission, **overrides)
+                self.assertEqual(mission.report(), before)
+                self.assertIsNone(mission.detector)
+
+    def test_reference_initialization_cannot_replace_running_mission(self):
+        mission = self.mission()
+        self.load_mission(mission)
+        with self.assertRaises(ValueError):
+            self.load_mission(mission, now_ns=1)
+        with self.assertRaises(ValueError):
+            self.begin(mission)
+
+    def test_loading_reference_does_not_reset_existing_deadline(self):
+        mission = self.mission(sensor_timeout_ns=100, max_observation_age_ns=30)
+        mission.tick(0)
+        self.load_mission(mission, now_ns=100)
+        self.assertEqual(mission.reason, 'sensor_timeout')
+        self.assertIsNone(mission.detector)
+
     def mission(self, reachable=True, **limits):
         return MissionController('mission-1', [Viewpoint('view', (0, 0, 0), 0,
                                                          reachable, 1, ('obj-0001',))],

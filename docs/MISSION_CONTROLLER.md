@@ -61,3 +61,29 @@ python -m unittest discover -s src/obstacle_perception/test -p test_mission_cont
 17 项新增测试覆盖流程闭环、无变化、不可达目标、断流取消确认、定位失败、无效检测、
 过期帧、任务时限、复核队列上限、串行导航、未解决目标和终态快照。
 后续工作是执行适配器、传感器队列与 ROS/Nav2 仿真验证。
+# 从保存的参考记录启动新巡视
+
+首次巡视使用 `establish_baseline(frame, now_ns)`。后续巡视可加载已验证的
+`ReferenceMap`，在上游确认重定位成功后调用：
+
+```python
+from reference_store import load_reference
+from mission_controller import MissionController
+
+reference = load_reference('reference.json')
+mission = MissionController('patrol-2', viewpoints)
+mission.establish_reference(
+    reference, map_id='room-v1', frame_id='map', session_id='patrol-2',
+    localization_ok=True, now_ns=0,
+)
+# 后续 ingest 的采集时间必须晚于初始化时刻，且使用当前会话同一时钟。
+```
+
+`viewpoints` 由调用方提供。地图 ID、参考坐标系必须匹配，session ID 必须不同于
+源会话；`localization_ok` 是上游的明确断言，这个接口本身不执行 SLAM 或重定位。
+使用保存的检测配置，报告同时记录生效配置和参考来源。旧会话的确认计数、任务状态和
+导航命令不会恢复。加载不是传感器观测：没有新帧不能完成巡视，断流检测也不会被关闭。
+在已有等待状态下加载不会重置任务或传感器期限。
+
+本轮结束后可通过 `mission.detector.export_reference(map_id, session_id)` 导出下一轮
+参考，并用 `save_reference` 保存到新路径。事件报告需要单独保存；这不是任务断点恢复。

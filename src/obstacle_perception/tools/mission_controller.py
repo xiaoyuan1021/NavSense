@@ -80,6 +80,28 @@ class MissionController:
         self._transition('patrolling', 'reference_ready')
         return commands
 
+    def establish_reference(self, reference, *, map_id, frame_id, session_id,
+                            localization_ok, now_ns):
+        """Start a new patrol against a saved map after upstream relocalization.
+
+        Loading is not a sensor observation or a mission checkpoint. Subsequent
+        captures must be newer than now_ns; without them the watchdog expires.
+        The saved detector configuration takes precedence over constructor defaults.
+        """
+        if self.state != 'building_baseline':
+            raise ValueError('reference can only be established once')
+        detector = ChangeDetector.from_reference(
+            reference, map_id=map_id, frame_id=frame_id, session_id=session_id,
+            timestamp_ns=now_ns, localization_ok=localization_ok)
+        self._clock(now_ns)
+        commands = self._watchdog()
+        if self.state in TERMINAL:
+            return commands
+        self.detector = detector
+        self.detector_config = detector.config
+        self._transition('patrolling', 'saved_reference_ready')
+        return commands
+
     def _stop(self, state, reason):
         self.stop_outcome = (state, reason)
         self.pending.clear()
@@ -227,4 +249,7 @@ class MissionController:
                          'active_review': self.active.report() if self.active else None,
                          'pending_objects': self.pending, 'unresolved_objects': self.unresolved,
                          'history': self.history, 'dropped_observations': self.dropped_observations,
-                         'config': asdict(self.config), 'execution': 'controller_only'})
+                         'config': asdict(self.config),
+                         'detector_config': asdict(self.detector_config),
+                         'reference_context': self.detector.reference_context if self.detector else None,
+                         'execution': 'controller_only'})
