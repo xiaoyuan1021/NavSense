@@ -104,6 +104,7 @@ install(FILES tools/rgbd_observations.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/rgbd_sync.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/reference_store.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/nav2_navigation.py tools/gui_navigation.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/patrol_route.py DESTINATION lib/${PROJECT_NAME})
 
 # 场景配置文件
 install(DIRECTORY data/scenes data/observations data/annotations data/rgbd
@@ -116,6 +117,8 @@ if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_nav2_navigation COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_nav2_navigation.py -v)
+  add_test(NAME test_patrol_route COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_patrol_route.py -v)
   find_package(ament_cmake_gtest REQUIRED)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_synthetic_replay

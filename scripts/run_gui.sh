@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-source /opt/ros/humble/setup.bash
+source "$project_dir/scripts/ros_environment.sh"
 if [[ ! -f "$project_dir/install/setup.bash" ]]; then
     echo "请先在 $project_dir 运行 colcon build。" >&2
     exit 1

@@ -210,9 +210,15 @@ def main():
     args = parser.parse_args()
     os.environ['QT_QUICK_CONTROLS_STYLE'] = 'Material'
     app = QGuiApplication([sys.argv[0]])
+    app.setQuitOnLastWindowClosed(False)
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
-    signal.signal(signal.SIGINT, lambda *_: app.quit())
-    signal.signal(signal.SIGTERM, lambda *_: app.quit())
+    exit_requested = [False]
+    def record_exit_signal(*_):
+        # Signal handlers can interrupt navigation submission. Defer cancellation
+        # to the owner loop instead of reentering the driver mid-dispatch.
+        exit_requested[0] = True
+    signal.signal(signal.SIGINT, record_exit_signal)
+    signal.signal(signal.SIGTERM, record_exit_signal)
     console = Console()
     replay_controller = ReplayController(console.share / 'data/observations')
     navigation_controller = NavigationController()
@@ -220,8 +226,9 @@ def main():
     def request_exit(*_):
         if navigation_controller.requestClose():
             app.quit()
-    signal.signal(signal.SIGINT, request_exit)
-    signal.signal(signal.SIGTERM, request_exit)
+    exit_timer = QTimer()
+    exit_timer.timeout.connect(lambda: request_exit() if exit_requested[0] else None)
+    exit_timer.start(100)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('consoleBridge', console)
     engine.rootContext().setContextProperty('replayBridge', replay_controller)
@@ -277,7 +284,13 @@ def main():
     try:
         app.exec_()
     finally:
+        exit_timer.stop()
         replay_controller.pause()
+        if not navigation_controller.requestClose():
+            print('等待导航停止确认后退出……', flush=True)
+            while navigation_controller.busy:
+                app.processEvents()
+                time.sleep(0.01)
         sip.delete(engine)
         navigation_controller.close()
         console.close()

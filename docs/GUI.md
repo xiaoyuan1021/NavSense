@@ -77,6 +77,8 @@ QT_QPA_PLATFORM=offscreen bash scripts/run_gui.sh --replay-smoke-test
 
 ## 录屏建议
 
+实际机器人地图、单点导航、多点巡视和取消流程见 [系统运行说明](SYSTEM_DEMO.md)。地图交互来自 Bot_Project/BotCockpit，现接收真实 ROS 数据；当前使用已有地图定位，不是 SLAM 建图演示。以下仍是独立的合成变化回放录制流程。
+
 录制前关闭额外终端窗口，将回放窗口最大化，选择“遮挡与真实移除（深度证据）”，点击重置并设为慢速。
 
 1. 基线：说明已有一把椅子的历史位置。

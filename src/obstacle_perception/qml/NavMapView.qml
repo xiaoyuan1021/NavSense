@@ -18,6 +18,7 @@ Rectangle {
     property var trailPts: []
     property var goal: ({x: 0, y: 0, valid: false})
     signal goalPicked(real x, real y)
+    property bool fitKnownArea: true
 
     readonly property var grid: mapData || ({})
     readonly property int gridWidth: Math.floor(Number(grid.width) || 0)
@@ -34,10 +35,13 @@ Rectangle {
         && grid.data.length === gridWidth * gridHeight
     readonly property real padLeft: 24
     readonly property real padRight: 24
-    readonly property real padTop: 54
+    readonly property real padTop: 62
     readonly property real padBottom: 42
     readonly property real plotWidth: Math.max(1, width-padLeft-padRight)
     readonly property real plotHeight: Math.max(1, height-padTop-padBottom)
+    // These depend on map contents, not window size or pose. Scan once per map.
+    readonly property var knownCells: findKnownCells()
+    readonly property var viewCells: visibleCells()
     readonly property var bounds: computeBounds()
     readonly property real metersToPixels: mapReady
         ? Math.min(plotWidth / (bounds.x1-bounds.x0), plotHeight / (bounds.y1-bounds.y0)) : 1
@@ -52,10 +56,35 @@ Rectangle {
         var c = Math.cos(originYaw), s = Math.sin(originYaw)
         return [originX+c*x-s*y, originY+s*x+c*y]
     }
+    function findKnownCells() {
+        var found=false, x0=gridWidth, y0=gridHeight, x1=0, y1=0
+        if (mapReady) {
+            var data=grid.data, w=gridWidth, h=gridHeight
+            for (var row=0;row<h;++row) {
+                for (var col=0;col<w;++col) {
+                    var value=Number(data[row*w+col])
+                    if (!isFinite(value) || value < 0 || value > 100) continue
+                    found=true; x0=Math.min(x0,col); y0=Math.min(y0,row)
+                    x1=Math.max(x1,col+1); y1=Math.max(y1,row+1)
+                }
+            }
+        }
+        return {found: found, x0: x0, y0: y0, x1: x1, y1: y1}
+    }
+    function visibleCells() {
+        if (!mapReady || !fitKnownArea || !knownCells.found)
+            return {x0: 0, y0: 0, x1: gridWidth, y1: gridHeight}
+        var margin=Math.max(2,Math.ceil(0.5/resolution),
+                            Math.ceil(Math.max(knownCells.x1-knownCells.x0,
+                                               knownCells.y1-knownCells.y0)*0.07))
+        return {x0: Math.max(0,knownCells.x0-margin), y0: Math.max(0,knownCells.y0-margin),
+                x1: Math.min(gridWidth,knownCells.x1+margin), y1: Math.min(gridHeight,knownCells.y1+margin)}
+    }
     function computeBounds() {
         if (!mapReady) return {x0: 0, y0: 0, x1: 1, y1: 1}
-        var w=gridWidth*resolution, h=gridHeight*resolution
-        var corners=[localToWorld(0,0),localToWorld(w,0),localToWorld(0,h),localToWorld(w,h)]
+        var x0=viewCells.x0*resolution, y0=viewCells.y0*resolution
+        var x1=viewCells.x1*resolution, y1=viewCells.y1*resolution
+        var corners=[localToWorld(x0,y0),localToWorld(x1,y0),localToWorld(x0,y1),localToWorld(x1,y1)]
         var xs=[], ys=[]
         for (var i=0;i<corners.length;++i) { xs.push(corners[i][0]); ys.push(corners[i][1]) }
         return {x0: Math.min.apply(null,xs), y0: Math.min.apply(null,ys),
@@ -72,6 +101,21 @@ Rectangle {
         var dx=x-originX, dy=y-originY, c=Math.cos(originYaw), s=Math.sin(originYaw)
         var lx=c*dx+s*dy, ly=-s*dx+c*dy
         return lx >= 0 && ly >= 0 && lx < gridWidth*resolution && ly < gridHeight*resolution
+    }
+    function containsVisibleWorld(x,y) {
+        if (!containsWorld(x,y)) return false
+        var dx=x-originX, dy=y-originY, c=Math.cos(originYaw), s=Math.sin(originYaw)
+        var col=(c*dx+s*dy)/resolution, row=(-s*dx+c*dy)/resolution
+        return col >= viewCells.x0 && row >= viewCells.y0 && col < viewCells.x1 && row < viewCells.y1
+    }
+    function inPlot(x,y) {
+        return x >= padLeft && x < padLeft+plotWidth && y >= padTop && y < padTop+plotHeight
+    }
+    function occupancyColor(value) {
+        if (!isFinite(value) || value < 0 || value > 100) return "#bcc5d0"
+        if (value === 0) return "#f0f4f9"
+        var shade=Math.round(240-value*1.5)
+        return "rgb("+shade+","+shade+","+Math.min(255,shade+12)+")"
     }
     function pair(p) {
         if (!p) return null
@@ -99,6 +143,10 @@ Rectangle {
         pendingX=NaN; pendingY=NaN; hoverX=NaN; hoverY=NaN
         repaintAll()
     }
+    onFitKnownAreaChanged: {
+        pendingX=NaN; pendingY=NaN; hoverX=NaN; hoverY=NaN
+        repaintAll()
+    }
     onPoseChanged: overlayCanvas.requestPaint()
     onPathPtsChanged: overlayCanvas.requestPaint()
     onTrailPtsChanged: overlayCanvas.requestPaint()
@@ -118,25 +166,20 @@ Rectangle {
             var c=getContext("2d"); c.clearRect(0,0,width,height)
             if (!root.mapReady) return
             c.save(); c.beginPath(); c.rect(root.padLeft,root.padTop,root.plotWidth,root.plotHeight); c.clip()
-            for (var row=0;row<root.gridHeight;++row) {
-                for (var col=0;col<root.gridWidth;++col) {
-                    var occupancy=Number(root.grid.data[row*root.gridWidth+col])
-                    if (!isFinite(occupancy) || occupancy < 0 || occupancy > 100) {
-                        c.fillStyle="#bcc5d0"
-                    } else if (occupancy === 0) {
-                        c.fillStyle="#f0f4f9"
-                    } else {
-                        var shade=Math.round(240-occupancy*1.5)
-                        c.fillStyle="rgb("+shade+","+shade+","+Math.min(255,shade+12)+")"
-                    }
-                    var corners=[[col,row],[col+1,row],[col+1,row+1],[col,row+1]]
-                    c.beginPath()
-                    for (var j=0;j<corners.length;++j) {
-                        var world=root.localToWorld(corners[j][0]*root.resolution,corners[j][1]*root.resolution)
-                        var p=root.worldToScreen(world[0],world[1])
-                        if (j===0) c.moveTo(p[0],p[1]); else c.lineTo(p[0],p[1])
-                    }
-                    c.closePath(); c.fill()
+            // Cell coordinates -> rotated map frame -> screen. One transform
+            // replaces four per-cell vertex/trigonometry calculations.
+            var scale=root.resolution*root.metersToPixels
+            var cosine=Math.cos(root.originYaw), sine=Math.sin(root.originYaw)
+            var origin=root.worldToScreen(root.originX,root.originY)
+            c.transform(cosine*scale,-sine*scale,-sine*scale,-cosine*scale,origin[0],origin[1])
+            var data=root.grid.data, w=root.gridWidth, area=root.viewCells
+            for (var row=area.y0;row<area.y1;++row) {
+                var start=area.x0, color=root.occupancyColor(Number(data[row*w+start]))
+                for (var col=start+1;col<=area.x1;++col) {
+                    var next=col < area.x1 ? root.occupancyColor(Number(data[row*w+col])) : ""
+                    if (next === color) continue
+                    c.fillStyle=color; c.fillRect(start,row,col-start,1)
+                    start=col; color=next
                 }
             }
             c.restore()
@@ -200,13 +243,14 @@ Rectangle {
         color: "#5d6b80"; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 14
     }
     Text {
-        anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 14
-        text: root.mapReady ? "导航地图  ·  "+root.gridWidth+" × "+root.gridHeight+"  ·  "+root.resolution+" m/格" : "导航地图"
-        color: "#1c2430"; font.bold: true; font.pixelSize: 13
+        anchors.left: parent.left; anchors.right: fitButton.left; anchors.top: parent.top; anchors.margins: 14
+        text: root.mapReady ? "导航地图  ·  "+root.gridWidth+" × "+root.gridHeight+"  ·  "+Number(root.resolution.toPrecision(3))+" m/格" : "导航地图"
+        color: "#1c2430"; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight
     }
     Text {
-        anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14
-        text: isFinite(root.hoverX) ? root.hoverX.toFixed(2)+", "+root.hoverY.toFixed(2)+" m" : "路径 "+root.pathLength(root.pathPts).toFixed(1)+" m"
+        anchors.left: parent.left; anchors.top: parent.top; anchors.leftMargin: 14; anchors.topMargin: 36
+        text: (root.fitKnownArea && root.knownCells.found ? "已知区域" : "全图") + "  ·  "
+              + (isFinite(root.hoverX) ? root.hoverX.toFixed(2)+", "+root.hoverY.toFixed(2)+" m" : "路径 "+root.pathLength(root.pathPts).toFixed(1)+" m")
         color: "#5d6b80"; font.pixelSize: 12
     }
     Text {
@@ -218,16 +262,32 @@ Rectangle {
         anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton
         onPositionChanged: {
             var p=root.screenToWorld(mouseX,mouseY)
-            if (root.containsWorld(p[0],p[1])) { root.hoverX=p[0]; root.hoverY=p[1] }
+            if (root.inPlot(mouseX,mouseY) && root.containsVisibleWorld(p[0],p[1])) { root.hoverX=p[0]; root.hoverY=p[1] }
             else { root.hoverX=NaN; root.hoverY=NaN }
         }
         onExited: { root.hoverX=NaN; root.hoverY=NaN }
         onClicked: {
             var p=root.screenToWorld(mouse.x,mouse.y)
-            if (!root.containsWorld(p[0],p[1])) return
+            if (!root.inPlot(mouse.x,mouse.y) || !root.containsVisibleWorld(p[0],p[1])) return
             root.pendingX=p[0]; root.pendingY=p[1]
             root.goalPicked(p[0],p[1])
             overlayCanvas.requestPaint()
+        }
+    }
+    Rectangle {
+        id: fitButton
+        anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10
+        width: 84; height: 26; radius: 5; z: 2
+        color: fitHit.containsMouse ? "#dce8f6" : "#eef3f9"; border.color: "#c5d2e4"
+        opacity: root.mapReady ? 1 : 0.5
+        Text {
+            anchors.centerIn: parent; color: "#1565c0"; font.pixelSize: 12
+            text: root.fitKnownArea ? "显示全图" : "聚焦已知"
+        }
+        MouseArea {
+            id: fitHit
+            anchors.fill: parent; hoverEnabled: true; enabled: root.mapReady
+            onClicked: root.fitKnownArea=!root.fitKnownArea
         }
     }
 }

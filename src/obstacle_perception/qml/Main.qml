@@ -37,7 +37,7 @@ ApplicationWindow {
         RowLayout {
             spacing: 12
             Button { text: "▶  启动演示"; highlighted: true; enabled: !consoleBridge.running && !consoleBridge.busy; onClicked: consoleBridge.start() }
-            Button { text: "停止全部"; enabled: !consoleBridge.busy; onClicked: consoleBridge.stop() }
+            Button { text: "停止任务"; onClicked: { consoleBridge.stop(); navigationBridge.cancel() } }
             Button { text: "30 帧评估"; enabled: consoleBridge.running && !consoleBridge.evaluating && !consoleBridge.busy; onClicked: consoleBridge.evaluate() }
             Button { text: "打开 RViz"; enabled: !consoleBridge.busy; onClicked: consoleBridge.rviz() }
             Button { text: "变化回放"; onClicked: { changeWindow.show(); changeWindow.raise(); changeWindow.requestActivate() } }
