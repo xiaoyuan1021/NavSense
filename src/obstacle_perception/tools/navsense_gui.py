@@ -202,13 +202,76 @@ class Console(QObject):
         self.node.destroy_node()
 
 
+def run_system_window():
+    """Dedicated complete-system window; creates no external GUI child groups."""
+    from PyQt5.QtCore import QEvent
+    app = QGuiApplication([sys.argv[0]])
+    app.setQuitOnLastWindowClosed(False)
+    rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
+    bridge = NavigationController()
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty('navigationBridge', bridge)
+    share = Path(get_package_share_directory('obstacle_perception'))
+    engine.load(QUrl.fromLocalFile(str(share / 'qml/NavigationWindow.qml')))
+    if not engine.rootObjects():
+        bridge.close()
+        rclpy.shutdown()
+        return 1
+    window = engine.rootObjects()[0]
+    exit_requested = [False]
+
+    def request_exit():
+        if bridge.requestClose():
+            app.quit()
+
+    class CloseGuard(QObject):
+        def eventFilter(self, watched, event):
+            if event.type() == QEvent.Close:
+                event.ignore()
+                request_exit()
+                return True
+            return super().eventFilter(watched, event)
+
+    guard = CloseGuard(window)
+    window.installEventFilter(guard)
+    bridge.quitReady.connect(app.quit)
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, lambda *_: exit_requested.__setitem__(0, True))
+    timer = QTimer()
+    timer.timeout.connect(lambda: request_exit() if exit_requested[0] else None)
+    timer.start(100)
+    window.show()
+    try:
+        app.exec_()
+    finally:
+        timer.stop()
+        if not bridge.requestClose():
+            while bridge.busy:
+                app.processEvents()
+                time.sleep(0.01)
+        sip.delete(engine)
+        bridge.close()
+        rclpy.shutdown()
+    return 0
+
+
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description='Open the environment-change system window by default; use --tools for the legacy tool panel.')
     parser.add_argument('--smoke-test', action='store_true', help='Load QML, collect real ROS frames, stop and exit')
     parser.add_argument('--screenshot', help='Save the smoke-test window to a PNG file')
     parser.add_argument('--replay-smoke-test', action='store_true', help='Verify the change replay QML window')
+    window_mode = parser.add_mutually_exclusive_group()
+    window_mode.add_argument('--system', action='store_true',
+                             help='Open the system window (default; retained for compatibility)')
+    window_mode.add_argument('--tools', action='store_true',
+                             help='Open the legacy synthetic perception and replay tool panel')
     args = parser.parse_args()
     os.environ['QT_QUICK_CONTROLS_STYLE'] = 'Material'
+    if args.system or not (args.tools or args.smoke_test or args.replay_smoke_test):
+        if args.smoke_test or args.replay_smoke_test or args.screenshot:
+            parser.error('--system is interactive; use check_live_system_gui.py for validation screenshots')
+        return run_system_window()
     app = QGuiApplication([sys.argv[0]])
     app.setQuitOnLastWindowClosed(False)
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)

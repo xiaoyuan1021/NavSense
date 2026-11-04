@@ -1,0 +1,21 @@
+/obstacle_perception:
+  ros__parameters:
+    use_sim_time: true
+    input_topic: /camera/depth/points
+    # Gazebo publishes reliable large clouds. Retransmission avoids sporadic
+    # cloud loss on this constrained VM; keep only the newest pending capture.
+    input_reliable: true
+    output_frame: base_link
+    voxel_leaf_size: 0.04
+    roi_min: [0.15, -1.8, -0.2]
+    roi_max: [3.5, 1.8, 1.2]
+    ground_distance_threshold: 0.025
+    ground_min_inlier_ratio: 0.1
+    # Use the existing PCL implementation for the complete system demo. The
+    # hand-written version remains the default for separate algorithm studies.
+    cluster_method: pcl
+    cluster_tolerance: 0.12
+    cluster_min_points: 12
+    publish_debug_clouds: false
+    publish_markers: true
+    log_stats_period_s: 2.0

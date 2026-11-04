@@ -105,6 +105,8 @@ install(FILES tools/rgbd_sync.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/reference_store.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/nav2_navigation.py tools/gui_navigation.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/patrol_route.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/system_coordinator.py tools/ros_observations.py tools/simulation_scene.py
+  DESTINATION lib/${PROJECT_NAME})
 
 # 场景配置文件
 install(DIRECTORY data/scenes data/observations data/annotations data/rgbd
@@ -119,6 +121,14 @@ if(BUILD_TESTING)
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_nav2_navigation.py -v)
   add_test(NAME test_patrol_route COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_patrol_route.py -v)
+  add_test(NAME test_system_coordinator COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_system_coordinator.py -v)
+  add_test(NAME test_ros_observations COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_ros_observations.py -v)
+  add_test(NAME test_simulation_scene COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_simulation_scene.py -v)
+  add_test(NAME test_system_supervisor COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_system_supervisor.py -v)
   find_package(ament_cmake_gtest REQUIRED)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_synthetic_replay

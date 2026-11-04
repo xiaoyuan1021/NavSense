@@ -1,6 +1,6 @@
 // obstacle_perception / obstacle_perception_node.cpp
 // ROS2 节点：参数 / 话题 / QoS 样板 + cloudCallback 完整流程（SPEC §2.1）。
-// 两个 QoS：输入 BestEffort（传感器数据，低延迟允许丢帧）；输出 Reliable（给决策，不可丢）。
+// 输入默认 BestEffort，可为可靠的仿真相机启用 Reliable；输出使用 Reliable。
 #include <chrono>
 #include <cstdio>
 #include <functional>
@@ -33,8 +33,12 @@ class ObstaclePerceptionNode : public rclcpp::Node {
     pipeline_ = std::make_unique<PerceptionPipeline>(config_);
     stats_ = std::make_unique<StageStats>();
 
-    // ── QoS：传感器数据用 BestEffort（低延迟、允许丢帧）；决策数据用 Reliable（不可丢）──
+    // 只保留最新输入帧，避免低速处理时积压。Reliable 输入要求发布端也支持它。
     const auto sensor_qos = rclcpp::SensorDataQoS();
+    auto input_qos = rclcpp::QoS(rclcpp::KeepLast(1)).best_effort();
+    if (get_parameter("input_reliable").as_bool()) {
+      input_qos.reliable();
+    }
     const auto reliable_qos = rclcpp::QoS(rclcpp::KeepLast(10)).reliable();
 
     pub_obstacles_ = create_publisher<obstacle_perception_interfaces::msg::ObstacleArray>(
@@ -52,7 +56,7 @@ class ObstaclePerceptionNode : public rclcpp::Node {
     }
 
     sub_points_ = create_subscription<sensor_msgs::msg::PointCloud2>(
-        input_topic_, sensor_qos,
+        input_topic_, input_qos,
         std::bind(&ObstaclePerceptionNode::cloudCallback, this, std::placeholders::_1));
 
     RCLCPP_INFO(get_logger(), "obstacle_perception started. input=%s target_frame=%s",
@@ -64,6 +68,7 @@ class ObstaclePerceptionNode : public rclcpp::Node {
   void declareParameters() {
     declare_parameter<std::string>("input_mode", "pointcloud");
     declare_parameter<std::string>("input_topic", "/camera/depth/points");
+    declare_parameter<bool>("input_reliable", false);
     declare_parameter<std::string>("depth_topic", "/camera/depth/image_rect_raw");
     declare_parameter<std::string>("camera_info_topic", "/camera/camera_info");
     declare_parameter<std::string>("output_frame", "base_link");
