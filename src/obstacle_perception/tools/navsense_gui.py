@@ -21,6 +21,7 @@ import rclpy
 from rclpy.signals import SignalHandlerOptions
 from obstacle_perception_interfaces.msg import ObstacleArray
 from gui_change_replay import ReplayController
+from gui_navigation import NavigationController
 
 
 class Console(QObject):
@@ -214,11 +215,20 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: app.quit())
     console = Console()
     replay_controller = ReplayController(console.share / 'data/observations')
+    navigation_controller = NavigationController()
+    navigation_controller.quitReady.connect(app.quit)
+    def request_exit(*_):
+        if navigation_controller.requestClose():
+            app.quit()
+    signal.signal(signal.SIGINT, request_exit)
+    signal.signal(signal.SIGTERM, request_exit)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('consoleBridge', console)
     engine.rootContext().setContextProperty('replayBridge', replay_controller)
+    engine.rootContext().setContextProperty('navigationBridge', navigation_controller)
     engine.load(QUrl.fromLocalFile(str(console.share / 'qml/Main.qml')))
     if not engine.rootObjects():
+        navigation_controller.close()
         console.close()
         rclpy.shutdown()
         return 1
@@ -227,6 +237,7 @@ def main():
         window = engine.rootObjects()[0].findChild(QQuickWindow, 'changeReplayWindow')
         if window is None:
             sip.delete(engine)
+            navigation_controller.close()
             console.close()
             rclpy.shutdown()
             return 1
@@ -268,6 +279,7 @@ def main():
     finally:
         replay_controller.pause()
         sip.delete(engine)
+        navigation_controller.close()
         console.close()
         if rclpy.ok():
             rclpy.shutdown()

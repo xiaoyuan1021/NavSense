@@ -31,6 +31,8 @@
   <exec_depend>qml-module-qtquick-controls2</exec_depend>
   <exec_depend>qml-module-qtquick-layouts</exec_depend>
   <exec_depend>rviz2</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

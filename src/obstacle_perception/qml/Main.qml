@@ -15,7 +15,11 @@ ApplicationWindow {
     font.family: "Noto Sans CJK SC"
     font.pixelSize: 14
     ChangeReplay { id: changeWindow }
-    onClosing: { changeWindow.close(); Qt.quit() }
+    NavigationWindow { id: navigationWindow }
+    onClosing: {
+        close.accepted = navigationBridge.requestClose()
+        if (close.accepted) { changeWindow.close(); navigationWindow.close(); Qt.quit() }
+    }
 
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 24; spacing: 16
@@ -26,6 +30,7 @@ ApplicationWindow {
                 Label { text: "机器人感知控制台"; color: "#e6edf3"; font.pixelSize: 26; font.bold: true }
             }
             Item { Layout.fillWidth: true }
+            Button { text: "机器人导航驾驶舱"; onClicked: { navigationWindow.show(); navigationWindow.raise(); navigationWindow.requestActivate() } }
             Label { text: consoleBridge.status; color: "#4ce0b3" }
         }
         Label { text: "合成场景 / ROS2 Humble    ·    实时点云 → 地面分割 → 聚类 → 障碍物"; color: "#9baebb" }
