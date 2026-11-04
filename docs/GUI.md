@@ -25,14 +25,17 @@ ros2 run obstacle_perception navsense_gui.py
 3. 点击“30 帧评估”：日志显示默认合成场景召回率、误检和质心误差。
 4. 点击“停止全部”或关闭窗口：结束本控制台启动的进程，包括 RViz。不会停止其他终端启动的节点。
 
-不要同时运行其他终端的同名感知/合成节点，避免同一话题混入多份数据。
+每个控制台实例使用独立 ROS 话题前缀，输入、障碍物、调试点云和 TF 均隔离；RViz 与评估器使用同一组重映射。CLI 默认话题与 GUI 的话题不同。
 两秒未收到数据时，界面清空旧障碍物并显示等待/断流状态；正常的零障碍物帧仍属于实时数据。
 俯视图以 base_link 为坐标系，X 向前、Y 向左；障碍物编号只是当前帧序号，不是跨帧跟踪 ID。
 
 ## 功能边界
 
 控制台目前完整串联的是“合成点云 → ROS 感知 → 障碍物 → 可视化/评估”。
-离线变化判断、RGB-D 同步、参考记录与任务调度仍按各自文档单独运行，尚未接入此界面；
+点击“变化回放”可在独立窗口查看四个已有合成观测场景。支持播放、暂停、单步、重置、切换场景、速度调节和报告导出。
+窗口显示当前状态、累计确认事件、中文深度依据及可展开的原始证据。只显示已播放到的事件；内部复用命令行回放算法，数据加载后预计算，界面节奏不改变原始时间戳。
+报告保存至 `~/.local/share/navsense/reports/`，文件名唯一，包含 `playback.scene_id/index/total_frames/done`，区分部分进度与完整回放。
+RGB-D 同步、参考记录与任务调度仍按各自文档单独运行，尚未接入此界面；
 相机、SLAM、Nav2、仿真机器人和模型训练尚未构成完整系统。
 
 ## 依赖与构建
@@ -57,6 +60,8 @@ ROS 桥接与进程管理是 `src/obstacle_perception/tools/navsense_gui.py`。
 ```bash
 QT_QPA_PLATFORM=offscreen bash scripts/run_gui.sh --smoke-test
 QT_QPA_PLATFORM=offscreen python3 src/obstacle_perception/test/check_gui_runtime.py
+python3 src/obstacle_perception/test/check_replay_gui.py
+QT_QPA_PLATFORM=offscreen bash scripts/run_gui.sh --replay-smoke-test
 ```
 
 测试加载实际 QML、重复调用启动检查防重入、采集至少 10 帧且最后检测 3 个障碍物，随后退出并清理子进程。
@@ -67,3 +72,18 @@ QT_QPA_PLATFORM=offscreen python3 src/obstacle_perception/test/check_gui_runtime
 设计参考：[Qt Quick Controls 官方入门](https://doc.qt.io/qt-6.12/qtquickcontrols-gettingstarted.html)。本项目使用 Ubuntu 自带 Qt 5.15，不要求升级 Qt 6。
 
 2026-10-31 验证：Ubuntu 图形会话 QML 测试收到超过 100 帧、3 个障碍物，正常退出无残留节点；运行时检查通过启动防重入、评估、停止、重启与退出清理。
+
+2026-11-04：新增 15 项回放/匹配单测，Python 累计 177 项通过。虚拟机验证回放暂停、重置、导出及真实 QML 窗口，默认深度场景 12 帧产生 1 个确认消失事件；无发布者的评估返回 2。评估现在采用一对一匹配，退出 0 只表示收齐请求帧数，不代表达到所有精度验收阈值。
+
+## 录屏建议
+
+录制前关闭额外终端窗口，将回放窗口最大化，选择“遮挡与真实移除（深度证据）”，点击重置并设为慢速。
+
+1. 基线：说明已有一把椅子的历史位置。
+2. 第 1–3 帧：停在“不确定 / 更近物体遮挡”，解释测得 1 m 而历史深度为 2 m，不能直接判消失。
+3. 第 4–6 帧：历史位置仍有表面，继续保留不确定。
+4. 第 7–9 帧：无效深度不累计消失证据。
+5. 第 10–12 帧：深度到达 4 m 背景，先疑似消失，连续有效观测后确认。事件与证据同时可见。
+6. 切换“不变”场景展示零误报，再展示移动/新增场景与报告导出。
+
+保持“合成观测数据”标识可见。该演示验证算法与证据链，不宣称 SLAM、导航或真实主动复核已经完成。

@@ -14,6 +14,8 @@ ApplicationWindow {
     Material.accent: "#4ce0b3"
     font.family: "Noto Sans CJK SC"
     font.pixelSize: 14
+    ChangeReplay { id: changeWindow }
+    onClosing: { changeWindow.close(); Qt.quit() }
 
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 24; spacing: 16
@@ -33,6 +35,7 @@ ApplicationWindow {
             Button { text: "停止全部"; enabled: !consoleBridge.busy; onClicked: consoleBridge.stop() }
             Button { text: "30 帧评估"; enabled: consoleBridge.running && !consoleBridge.evaluating && !consoleBridge.busy; onClicked: consoleBridge.evaluate() }
             Button { text: "打开 RViz"; enabled: !consoleBridge.busy; onClicked: consoleBridge.rviz() }
+            Button { text: "变化回放"; onClicked: { changeWindow.show(); changeWindow.raise(); changeWindow.requestActivate() } }
             Item { Layout.fillWidth: true }
             Label { text: "已接收 " + consoleBridge.frameCount + " 帧"; color: "#9baebb" }
         }

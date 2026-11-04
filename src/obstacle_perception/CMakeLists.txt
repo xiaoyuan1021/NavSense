@@ -94,6 +94,8 @@ install(PROGRAMS
 # Shared Python geometry, importable by scripts installed alongside it.
 install(FILES tools/synthetic_scene.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/change_detection.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/change_replay_session.py tools/gui_change_replay.py tools/detection_metrics.py
+  DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/depth_visibility.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/review_task.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/mission_controller.py DESTINATION lib/${PROJECT_NAME})
@@ -118,6 +120,12 @@ if(BUILD_TESTING)
   add_test(NAME test_change_detection
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_change_detection.py -v)
+  add_test(NAME test_change_replay_session
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_change_replay_session.py -v)
+  add_test(NAME test_detection_metrics
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover
+      -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_detection_metrics.py -v)
   add_test(NAME test_depth_visibility
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_depth_visibility.py -v)

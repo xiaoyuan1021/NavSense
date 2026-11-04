@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 
 from PyQt5.QtCore import QObject, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt5.QtGui import QGuiApplication
@@ -19,6 +20,7 @@ from ament_index_python.packages import get_package_prefix, get_package_share_di
 import rclpy
 from rclpy.signals import SignalHandlerOptions
 from obstacle_perception_interfaces.msg import ObstacleArray
+from gui_change_replay import ReplayController
 
 
 class Console(QObject):
@@ -35,8 +37,15 @@ class Console(QObject):
         self.rows = []
         self.last_frame = 0.0
         self.frames = 0
+        self.topic_prefix = '/navsense_' + uuid.uuid4().hex[:12]
+        topics = ['/synth/points', '/tf', '/tf_static'] + [
+            '/obstacle_perception/output/' + name for name in
+            ('obstacles', 'markers', 'filtered_cloud', 'ground_cloud', 'nonground_cloud')]
+        self.remap_args = ['--ros-args']
+        for topic in topics:
+            self.remap_args.extend(['-r', f'{topic}:={self.topic_prefix}{topic}'])
         self.node = rclpy.create_node('navsense_console')
-        self.node.create_subscription(ObstacleArray, '/obstacle_perception/output/obstacles', self.receive, 10)
+        self.node.create_subscription(ObstacleArray, self.topic_prefix + '/obstacle_perception/output/obstacles', self.receive, 10)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(50)
@@ -80,6 +89,8 @@ class Console(QObject):
         self.lines = self.lines[-160:]
 
     def receive(self, msg):
+        if not self.running or self.stopping:
+            return
         self.last_frame = time.monotonic()
         self.frames += 1
         self.rows = [dict(id=o.id, x=round(o.centroid.x, 3), y=round(o.centroid.y, 3),
@@ -90,7 +101,7 @@ class Console(QObject):
         if name in self.processes or self.stopping:
             return
         try:
-            proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            proc = subprocess.Popen(args + self.remap_args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     start_new_session=True, text=True, encoding='utf-8', errors='replace',
                                     env=dict(os.environ, PYTHONUNBUFFERED='1', RCUTILS_COLORIZED_OUTPUT='0'))
         except OSError as exc:
@@ -188,13 +199,13 @@ class Console(QObject):
                 proc.wait()
         self.processes.clear()
         self.node.destroy_node()
-        rclpy.shutdown()
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--smoke-test', action='store_true', help='Load QML, collect real ROS frames, stop and exit')
     parser.add_argument('--screenshot', help='Save the smoke-test window to a PNG file')
+    parser.add_argument('--replay-smoke-test', action='store_true', help='Verify the change replay QML window')
     args = parser.parse_args()
     os.environ['QT_QUICK_CONTROLS_STYLE'] = 'Material'
     app = QGuiApplication([sys.argv[0]])
@@ -202,13 +213,39 @@ def main():
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     signal.signal(signal.SIGTERM, lambda *_: app.quit())
     console = Console()
+    replay_controller = ReplayController(console.share / 'data/observations')
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty('consoleBridge', console)
+    engine.rootContext().setContextProperty('replayBridge', replay_controller)
     engine.load(QUrl.fromLocalFile(str(console.share / 'qml/Main.qml')))
     if not engine.rootObjects():
         console.close()
+        rclpy.shutdown()
         return 1
     result = [0]
+    if args.replay_smoke_test:
+        window = engine.rootObjects()[0].findChild(QQuickWindow, 'changeReplayWindow')
+        if window is None:
+            sip.delete(engine)
+            console.close()
+            rclpy.shutdown()
+            return 1
+        window.show()
+        replay_controller.timer.setInterval(300)
+        replay_controller.play()
+        def finish_replay():
+            try:
+                snapshot = replay_controller.snapshot
+                result[0] = 0 if snapshot['done'] and any(e['kind'] == 'removed' for e in snapshot['events']) else 1
+                if args.screenshot and not window.grabWindow().save(args.screenshot):
+                    result[0] = 1
+                print(f"REPLAY_GUI_SMOKE frames={snapshot['index']} events={len(snapshot['events'])} result={result[0]}", flush=True)
+            except Exception as exc:
+                result[0] = 1
+                print(f'REPLAY_GUI_SMOKE error={exc}', flush=True)
+            finally:
+                engine.rootObjects()[0].close()
+        QTimer.singleShot(12000, finish_replay)
     if args.smoke_test:
         console.start()
         console.start()  # Repeated clicks must not launch duplicate processes.
@@ -229,8 +266,11 @@ def main():
     try:
         app.exec_()
     finally:
+        replay_controller.pause()
         sip.delete(engine)
         console.close()
+        if rclpy.ok():
+            rclpy.shutdown()
     return result[0]
 
 
