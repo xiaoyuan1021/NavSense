@@ -93,6 +93,22 @@ def _health_lines(stamp, fields, label='最近采样'):
     return lines
 
 
+def _startup_timing(milestones):
+    spans = []
+    for label, start, end in (
+            ('点击→启动', 'start', 'launch'),
+            ('启动→首帧雷达', 'launch', 'first_scan'),
+            ('首帧雷达→可操作', 'first_scan', 'mapping_ready'),
+            ('点击→可操作合计', 'start', 'mapping_ready')):
+        begin, finish = milestones.get(start), milestones.get(end)
+        duration = '未记录'
+        if (type(begin) in (float, int) and type(finish) in (float, int)
+                and 0 <= begin <= finish <= sys.float_info.max):
+            duration = f'{finish - begin:.3f} 秒'
+        spans.append(f'{label} {duration}')
+    return '启动耗时  ' + ' · '.join(spans)
+
+
 def _raw_errors(path):
     # A Gazebo log can be very large. Bound both the disk read and the paste.
     try:
@@ -127,6 +143,7 @@ def diagnostic_summary(session_directory):
     output = [f'建图 session_id  {folder.name}', f'诊断目录  {folder}']
     latest_stage = health = terminal = first = None
     last_warning = last_error = last_problem = None
+    milestones = {}
     invalid = 0
     try:
         with timeline.open(encoding='utf-8', errors='replace') as stream:
@@ -146,9 +163,13 @@ def diagnostic_summary(session_directory):
                     if kind == 'start':
                         first = entry
                         latest_stage = entry
+                        if terminal is None:
+                            milestones.setdefault('start', entry.get('elapsed_s'))
                     elif kind == 'stage':
                         if entry['stage'] != 'rosout':
                             latest_stage = entry
+                        if terminal is None and entry['stage'] in ('launch', 'first_scan', 'mapping_ready'):
+                            milestones.setdefault(entry['stage'], entry.get('elapsed_s'))
                     elif kind == 'health':
                         health = entry
                     elif entry.get('outcome') in MappingAttempt.OUTCOMES:
@@ -178,6 +199,7 @@ def diagnostic_summary(session_directory):
         output.append('状态  记录已中断，写入者已释放文件且缺少结束记录，仿真退出状态未知')
     else:
         output.append('状态  缺少结束记录，当前平台无法确认写入者是否仍在运行')
+    output.append(_startup_timing(milestones))
     if latest_stage:
         output.append(f"最后阶段  {latest_stage['timestamp']} {latest_stage['stage']} · {_snippet(latest_stage['message'])}")
         if latest_stage is not first and latest_stage is not last_problem:

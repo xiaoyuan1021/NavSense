@@ -144,6 +144,8 @@ if(BUILD_TESTING)
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_workbench_ros_diagnostics.py -v)
   add_test(NAME test_workbench_diagnostics COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_workbench_diagnostics.py -v)
+  add_test(NAME test_slam_simulation_launch COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_slam_simulation_launch.py -v)
   add_test(NAME test_mapping_session COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_mapping_session.py -v)
   find_package(ament_cmake_gtest REQUIRED)

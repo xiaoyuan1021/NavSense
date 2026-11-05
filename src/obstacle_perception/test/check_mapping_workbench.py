@@ -47,6 +47,29 @@ def grid_evidence(grid):
                 cells_sha256=hashlib.sha256(cells).hexdigest())
 
 
+def dialog_paint_evidence(window, image, dialog, cancel_button):
+    background = dialog.property('background')
+    content = dialog.property('contentItem')
+    body = next((item for item in content.childItems() if item.property('text') is not None), None)
+    if image.isNull() or background is None or body is None or cancel_button is None:
+        raise RuntimeError('could not inspect the rendered dialog panel')
+    # Qt Quick positions are logical units. QImage.pixelColor uses raw pixels;
+    # derive both scales from the captured image to include fractional DPR.
+    scale_x, scale_y = image.width()/window.width(), image.height()/window.height()
+    result = {'capture_size': [image.width(), image.height()], 'scale': [scale_x, scale_y], 'samples': {}}
+    for name, item in (('beside_body', body), ('beside_buttons', cancel_button)):
+        y = item.mapToItem(background, QPointF(0, item.height()/2)).y()
+        if not 0 < y < background.height():
+            raise RuntimeError(f'{name} lies outside the dialog background')
+        scene = background.mapToScene(QPointF(8, y))  # Blank left padding, away from text, border and corners.
+        x_px, y_px = math.floor(scene.x()*scale_x), math.floor(scene.y()*scale_y)
+        if not (0 <= x_px < image.width() and 0 <= y_px < image.height()):
+            raise RuntimeError(f'{name} lies outside the captured window')
+        color = image.pixelColor(x_px, y_px)
+        result['samples'][name] = {'pixel': [x_px, y_px], 'rgb': [color.red(), color.green(), color.blue()]}
+    return result
+
+
 def check_map_files(yaml_path, expected_resolution):
     metadata = yaml.safe_load(yaml_path.read_text(encoding='utf-8'))
     resolution = float(metadata['resolution'])
@@ -80,6 +103,7 @@ def main():
     parser.add_argument('--drive-timeout', type=positive, default=25, help='maximum wall seconds per held direction')
     parser.add_argument('--output', type=Path, default=Path('/tmp/navsense-mapping-workbench.json'))
     parser.add_argument('--screenshot', type=Path, default=Path('/tmp/navsense-mapping-workbench.png'))
+    parser.add_argument('--dialog-screenshot', type=Path, help='also save the open end-mapping dialog')
     args = parser.parse_args()
     os.environ.setdefault('QT_QUICK_CONTROLS_STYLE', 'Material')
     app = QGuiApplication([sys.argv[0]])
@@ -311,10 +335,27 @@ def main():
         report['diagnostics_clipboard_verified'] = True
         click('toggleLogsButton')
         wait_for('diagnostics_collapsed', lambda: not window.property('logsExpanded'), time.monotonic()+5)
-        click('stopMappingButton')
         dialog = window.findChild(QObject, 'endMappingDialog')
-        wait_for('end_dialog', lambda: dialog is not None and dialog.property('opened')
-                 and visual_item('confirmStopMappingButton') is not None, time.monotonic()+8)
+        def open_end_dialog():
+            click('stopMappingButton')
+            wait_for('end_dialog', lambda: dialog is not None and dialog.property('opened')
+                     and visual_item('confirmStopMappingButton') is not None, time.monotonic()+8)
+        open_end_dialog()
+        panel_image = window.grabWindow()
+        if args.dialog_screenshot:
+            args.dialog_screenshot.parent.mkdir(parents=True, exist_ok=True)
+            if not panel_image.save(str(args.dialog_screenshot)):
+                raise OSError('dialog screenshot failed: ' + str(args.dialog_screenshot))
+            report['dialog_screenshot'] = str(args.dialog_screenshot)
+        paint = dialog_paint_evidence(window, panel_image, dialog, visual_item('returnWorkbenchButton'))
+        report['dialog_paint'] = paint
+        if any(sample['rgb'] != [255, 255, 255] for sample in paint['samples'].values()):
+            raise RuntimeError(f'dialog body or buttons are on the dim overlay: {paint["samples"]}')
+        click('returnWorkbenchButton')
+        wait_for('return_to_mapping', lambda: not dialog.property('visible') and bridge.mappingState == 'mapping'
+                 and bridge.canDrive and session_process.poll() is None, time.monotonic()+8)
+        report['dialog_cancel_kept_mapping'] = True
+        open_end_dialog()
         click('confirmStopMappingButton')
         wait_for('session_stop', lambda: bridge.mappingState == 'idle' and session_process.poll() is not None)
         if session_process.returncode != 0:

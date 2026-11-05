@@ -16,7 +16,7 @@ def generate_launch_description():
     slam = LaunchConfiguration('slam')
     return LaunchDescription([
         DeclareLaunchArgument('params_file'),
-        DeclareLaunchArgument('robot_sdf'),
+        DeclareLaunchArgument('robot_sdf', default_value=os.path.join(bringup, 'worlds', 'waffle.model')),
         DeclareLaunchArgument('headless', default_value='True'),
         DeclareLaunchArgument('use_rviz', default_value='False'),
         DeclareLaunchArgument('slam', default_value='False',

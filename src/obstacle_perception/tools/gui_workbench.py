@@ -75,12 +75,13 @@ class WorkbenchController(QObject):
         self._driving = ''
         self._last_scan = self._last_pose = self._last_held = 0.
         self._process, self._raw_log, self._failure = None, None, ''
+        self._discovery_settle_until = 0.
         self._closing = False
         self._opened = time.monotonic()
         self._record('工作台', '准备就绪，可以开始建图。')
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
-        self.timer.start(40)
+        self.timer.start(200)
 
     def _record(self, module, message, level='info', *, detail='', stage='', **fields):
         self.journal.append(module, f'{message} {detail}' if detail else message, level)
@@ -164,6 +165,8 @@ class WorkbenchController(QObject):
         if self._state not in ('idle', 'error') or self._closing:
             return
         self._state, self._failure = 'starting', ''
+        self.timer.setInterval(40)
+        self._waiting_for_discovery = False
         self._stop_outcome = 'cancelled'
         self._attempt = self.journal.begin_attempt(
             workspace=str(self.workspace), ros_distro=os.getenv('ROS_DISTRO', ''),
@@ -179,6 +182,16 @@ class WorkbenchController(QObject):
         conflicts = {topic: [e.node_name for e in self.node.get_publishers_info_by_topic(topic)]
                      for topic in ('/scan', '/map', '/clock')}
         if any(conflicts.values()):
+            # DDS can advertise the old map for several seconds after our whole
+            # Gazebo group has exited. Never start while any publisher remains.
+            now = time.monotonic()
+            if (now < self._discovery_settle_until and not conflicts['/clock'] and not conflicts['/scan']
+                    and all(name == 'slam_toolbox' for name in conflicts['/map'])):
+                self._start_at = now + .25
+                if not self._waiting_for_discovery:
+                    self._waiting_for_discovery = True
+                    self._record('建图', '正在等待上一轮地图断开，随后会自动启动。', stage='discovery_settling')
+                return
             self._state = 'error'
             self._record('建图', '已有仿真或地图在运行。请先结束另一窗口的建图，或在原仿真终端按 Ctrl+C，再重试。',
                          'warning', stage='preflight_conflict', publishers=conflicts)
@@ -217,13 +230,14 @@ class WorkbenchController(QObject):
         self.mapChanged.emit()
         self.poseChanged.emit()
         self._deadline = time.monotonic() + 180
-        self._record('仿真', '正在启动激光雷达与建图服务。', detail=f'原始日志 {self._raw_log}',
+        self._record('仿真', '正在启动仿真，等待第一帧激光扫描。', detail=f'原始日志 {self._raw_log}',
                      stage='launch', process_id=self._process.pid, script=str(script))
 
     def _finish(self, outcome, **fields):
         if self._recording:
             self._attempt.finish(outcome, self._status, **fields)
             self._recording = False
+            self.timer.setInterval(200)
             self.logsChanged.emit()
 
     def note_qml_warnings(self, errors):
@@ -295,6 +309,9 @@ class WorkbenchController(QObject):
         self._map = dict(width=info.width, height=info.height, resolution=info.resolution,
                          origin_x=origin.position.x, origin_y=origin.position.y,
                          origin_yaw=yaw(origin.orientation), data=list(msg.data))
+        if self._maps_received == 1:
+            self._record('地图', '首张地图已生成，正在确认机器人位置和手动控制。', stage='first_map',
+                         width=info.width, height=info.height, resolution=info.resolution)
         self.mapChanged.emit()
 
     def _update_robot(self, now):
@@ -411,7 +428,7 @@ class WorkbenchController(QObject):
     def tick(self):
         # Give TF/laser callbacks enough throughput, with a bounded Qt frame budget.
         now = time.monotonic()
-        for _ in range(24):
+        for _ in range(4 if self._state in ('idle', 'error') else 24):
             rclpy.spin_once(self.node, timeout_sec=0)
             if time.monotonic() - now > .012:
                 break
@@ -426,6 +443,7 @@ class WorkbenchController(QObject):
         if code is not None or (self._state == 'stopping' and self._process is None):
             if self._process is not None:
                 self._process.stdin.close()
+                self._discovery_settle_until = now + 10
             self._process = None
             self.stopDrive()
             if self._state != 'stopping' or code not in (0, None):

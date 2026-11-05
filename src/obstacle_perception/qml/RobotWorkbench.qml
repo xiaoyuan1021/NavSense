@@ -44,7 +44,7 @@ ApplicationWindow {
     function sessionHint() {
         switch (sessionState) {
         case "idle": return "点击开始后，工作台会启动仿真并接收机器人扫描。"
-        case "starting": return "正在启动建图环境。地图接入后，可以控制机器人探索。"
+        case "starting": return workbenchBridge.status
         case "mapping": return "先转向空地，再按住前进。地图会随行驶更新。"
         case "stopping": return "正在结束本次建图，请等待工作台回到待启动状态。"
         case "error": return "打开下方运行日志查看原因，处理后可以重新启动。"
@@ -289,6 +289,8 @@ ApplicationWindow {
         parent: Overlay.overlay; anchors.centerIn: parent
         width: Math.min(window.width-48,420); modal: true; focus: true
         title: window.closeRequested ? "关闭机器人工作台？" : "结束本次建图？"; closePolicy: Popup.CloseOnEscape
+        // Paint the full panel directly on the VM's software renderer.
+        background: Rectangle { color: "#ffffff"; border.color: "#dce4ef"; radius: 12 }
         onClosed: window.closeRequested=false
         contentItem: ColumnLayout {
             spacing: 16

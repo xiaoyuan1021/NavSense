@@ -18,6 +18,8 @@ if [[ ! -f "$project_dir/install/setup.bash" ]]; then
     exit 1
 fi
 source "$project_dir/install/setup.bash"
+# A simulator started by this window inherits this exact overlay and its RMW.
+export NAVSENSE_ROS_WORKSPACE="$project_dir"
 # VMware 软件渲染也可运行 QML；RViz 使用自身的渲染路径。
 export QT_QUICK_BACKEND="${QT_QUICK_BACKEND:-software}"
 exec ros2 run obstacle_perception navsense_gui.py "$@"

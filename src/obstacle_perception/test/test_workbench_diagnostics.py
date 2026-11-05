@@ -64,6 +64,43 @@ class WorkbenchDiagnosticsTests(unittest.TestCase):
         self.assertIn('scan_age_s=12', report)
         self.assertIn('已取消', report)
 
+    def test_startup_intervals_use_first_monotonic_milestones(self):
+        with patch('runtime_journal.time.monotonic', side_effect=(100, 100.25, 101.5, 102, 106.25, 108, 110.5, 120)):
+            attempt = self.journal.begin_attempt()
+            attempt.record('launch', '启动。')
+            attempt.record('launch', '重复通知。')
+            attempt.record('first_scan', '收到首帧雷达。')
+            attempt.record('first_scan', '重复通知。')
+            attempt.record('mapping_ready', '可操作。')
+            attempt.finish('failed', '稍后仿真退出。')
+        self.assertIn('点击→启动 1.250 秒 · 启动→首帧雷达 4.750 秒 · 首帧雷达→可操作 4.250 秒 · 点击→可操作合计 10.250 秒',
+                      diagnostic_summary(attempt.directory))
+
+    def test_partial_start_reports_only_measured_intervals(self):
+        with patch('runtime_journal.time.monotonic', side_effect=(100, 100.25, 102, 112)):
+            attempt = self.journal.begin_attempt()
+            attempt.record('launch', '启动。')
+            attempt.finish('failed', '未收到雷达。')
+        self.assertIn('点击→启动 1.750 秒 · 启动→首帧雷达 未记录 · 首帧雷达→可操作 未记录 · 点击→可操作合计 未记录',
+                      diagnostic_summary(attempt.directory))
+        rejected = self.journal.begin_attempt()
+        rejected.finish('rejected', '已有旧仿真。')
+        self.assertIn('点击→启动 未记录', diagnostic_summary(rejected.directory))
+
+    def test_legacy_or_corrupt_stage_times_preserve_independently_measured_total(self):
+        with patch('runtime_journal.time.monotonic', side_effect=(100, 101, 102, 104, 106, 110)):
+            attempt = self.journal.begin_attempt()
+            for stage in ('launch', 'first_scan', 'mapping_ready'):
+                attempt.record(stage, '阶段变化。')
+            attempt.finish('stopped', '已退出。')
+        path = attempt.directory / 'events.jsonl'
+        records = [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()]
+        del records[1]['elapsed_s']
+        records[2]['elapsed_s'] = 99  # Later than the recorded mapping_ready time.
+        path.write_text(''.join(json.dumps(record) + '\n' for record in records), encoding='utf-8')
+        self.assertIn('点击→启动 未记录 · 启动→首帧雷达 未记录 · 首帧雷达→可操作 未记录 · 点击→可操作合计 5.000 秒',
+                      diagnostic_summary(attempt.directory))
+
     def test_summary_prioritizes_health_metrics_and_actionable_failure_fields(self):
         attempt = self.journal.begin_attempt()
         attempt.record('launch_failed', '启动失败。', 'error', script='/srv/scripts/mapping_session.py')
