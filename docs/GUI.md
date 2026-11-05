@@ -5,30 +5,51 @@
 ROS2 位于 `/opt/ros/humble`，源码位于 `/home/xiaoyuan/projects/navsense`，
 项目编译结果位于该目录下的 `install/`。ROS/PCL 的系统包无需重复编译。
 
-默认打开“环境巡检”界面。要同时启动仿真和界面，在 Ubuntu 桌面终端运行：
+在 Ubuntu 桌面终端打开默认的机器人建图工作台：
 
 ```bash
 cd ~/projects/navsense
 bash scripts/run_system.sh
 ```
 
-如果仿真已经启动，只打开界面：
+`bash scripts/run_gui.sh` 也打开同一工作台。首次启动或更新代码后，请先编译工作区。
+
+## 建图工作台
+
+1. 点击 **开始建图**。工作台启动本次 Gazebo 激光 SLAM 仿真，接收地图和位姿后更新主视图。若提示已有仿真，请先关闭旧仿真，再重试。
+2. 待手动控制按钮亮起，按住前进、后退或转向按钮驾驶机器人。松开按钮即停车。沿房间缓慢行驶，可以观察墙面轮廓和行驶轨迹。
+3. 收到地图且保存服务就绪后，输入名称或留空，点击 **保存地图**。成功后可复制 YAML 路径或打开目录。每次保存均生成独立目录 `~/.local/share/navsense/maps/<名称>-<时间>-<唯一后缀>/`，内含 `map.yaml` 和 `map.pgm`。
+4. 遇到问题，点 **展开日志 → 复制诊断摘要**。摘要包含会话编号、最后阶段、传感器状态和原始日志位置。**打开本次日志** 可以直接查看文件。窗口重新打开后仍可查看上一次建图的诊断。
+5. 需要保留成果时先保存，再点击 **结束建图**。工作台会请求仿真进程组停止，并等待停止完成。关闭窗口时也会清理本次建图会话。
+
+## 排查一次运行
+
+在 Ubuntu 虚拟机里运行以下命令，可以读取最近一次建图记录，仿真关闭后也能使用。
 
 ```bash
-bash scripts/run_gui.sh
+cd ~/projects/navsense
+python3 src/obstacle_perception/tools/workbench_diagnostics.py --latest
 ```
 
-当前虚拟机也已添加应用菜单入口，按 Super 键搜索 `NavSense` 即可打开界面。
-修改入口代码后需重新编译安装，桌面入口才会使用新默认界面。
+多次尝试后，可将 `--latest` 换成 `--session 会话编号`。工作台在 `~/.local/state/navsense/logs/sessions/<会话编号>/` 保存当次记录，配置了 `XDG_STATE_HOME` 时使用该位置。`events.jsonl` 按顺序记录启动检查、手控指令、停车观测、地图保存和退出结果。采样中有激光帧数、栅格实际变化次数、地图位姿与 TF 错误、里程计速度、SLAM 采集次数。ROS 告警保留节点、源文件、行号和重复次数。
 
-也可加载 `/opt/ros/humble/setup.bash` 和项目 `install/setup.bash` 后执行：
+需要原始输出时，在同一目录查看 `simulation.log` 和 `ros/`。工作台窗口未能打开时，在上一级 `logs/` 查看本次 `desktop-*.log` 的 Qt 或 Python 启动错误。
+
+## 其他入口
+
+从头启动已知地图巡检仿真和巡检窗口：
 
 ```bash
-ros2 run obstacle_perception navsense_gui.py
+bash scripts/run_system.sh --inspection
 ```
 
-无参数与 `--system` 均打开系统窗口；`--system` 保留兼容现有一键启动脚本。
-只打开界面的命令不会自动启动仿真。系统操作流程见 [系统运行说明](SYSTEM_DEMO.md)。
+已有巡检仿真时只打开巡检窗口：
+
+```bash
+bash scripts/run_gui.sh --inspection
+```
+
+`--system` 是 `run_gui.sh` 的巡检窗口兼容参数。巡检的运行环境与流程见[系统运行说明](SYSTEM_DEMO.md)。
 
 需要原来的合成感知、RViz、评估和变化回放工具时，显式选择：
 
@@ -37,8 +58,7 @@ bash scripts/run_gui.sh --tools
 # 或 ros2 run obstacle_perception navsense_gui.py --tools
 ```
 
-`--tools` 与 `--system` 不能同时使用。`--smoke-test`、`--replay-smoke-test`
-仍运行原来的工具界面检查，不会进入默认系统窗口。
+`--smoke-test`、`--replay-smoke-test` 仍运行工具面板的集成检查。
 
 ## 巡检主界面
 
@@ -54,7 +74,7 @@ bash scripts/run_gui.sh --tools
 
 “设置 → 路线”包含路线详情、清空、仅导航检查与重新记录；“运行详情”包含诊断、手动导航和出生点定位。主页面不展开这些调试操作。
 
-地图组件复用 Bot_Project 的 QML 交互，并接入真实 ROS 地图、位姿和路径。路线编号、到达状态及变化位置使用实际输入坐标；当前使用已知地图定位，未增加 SLAM 建图或语义识别。
+巡检地图组件复用 Bot_Project 的 QML 交互，通过 ROS 接收已知地图、位姿和路径，使用实际输入坐标显示路线、到达状态和变化位置。
 
 布局可在 1040×720 以上窗口使用。录屏建议 1280×780 或更大尺寸，关闭设置侧栏，让地图、当前任务与结果同时可见。output/preview_navigation_layout.py 仅用于不连接 ROS 的排版检查，窗口明确标注示例数据，不能作为机器人系统运行证据。
 
@@ -93,8 +113,7 @@ cd ~/projects/navsense
 CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential
 ```
 
-不需要 Qt Creator 即可运行。界面源文件是 `src/obstacle_perception/qml/Main.qml`，
-ROS 桥接与进程管理是 `src/obstacle_perception/tools/navsense_gui.py`。
+建图界面与 ROS 桥接分别位于 `src/obstacle_perception/qml/RobotWorkbench.qml` 和 `src/obstacle_perception/tools/gui_workbench.py`。`src/obstacle_perception/tools/navsense_gui.py` 负责选择界面，`Main.qml` 是工具面板。
 工作区采用普通安装，修改源文件后需要重新 `colcon build`。
 
 无显示器的集成验证（使用实际 ROS 消息）：

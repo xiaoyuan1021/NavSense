@@ -77,7 +77,10 @@ install(DIRECTORY include/ DESTINATION include)
 
 # 让 `ros2 run obstacle_perception synth_cloud_pub.py` 可用
 install(PROGRAMS
+  tools/slam_map_store.py
+  tools/manual_drive_watchdog.py
   tools/navsense_gui.py
+  tools/workbench_diagnostics.py
   tools/synth_cloud_pub.py
   tools/eval_accuracy.py
   tools/export_synthetic_replay.py
@@ -103,7 +106,9 @@ install(FILES tools/observation_buffer.py tools/mission_runtime.py DESTINATION l
 install(FILES tools/rgbd_observations.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/rgbd_sync.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/reference_store.py DESTINATION lib/${PROJECT_NAME})
-install(FILES tools/nav2_navigation.py tools/gui_navigation.py DESTINATION lib/${PROJECT_NAME})
+install(FILES tools/nav2_navigation.py tools/gui_navigation.py tools/gui_workbench.py tools/runtime_journal.py
+  tools/workbench_ros_diagnostics.py
+  DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/patrol_route.py DESTINATION lib/${PROJECT_NAME})
 install(FILES tools/system_coordinator.py tools/ros_observations.py tools/simulation_scene.py
   DESTINATION lib/${PROJECT_NAME})
@@ -117,6 +122,10 @@ install(FILES data/ablation_manifest.json DESTINATION share/${PROJECT_NAME}/data
 # ---------- tests ----------
 if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME test_slam_map_store COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_slam_map_store.py -v)
+  add_test(NAME test_manual_drive_watchdog COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_manual_drive_watchdog.py -v)
   add_test(NAME test_nav2_navigation COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_nav2_navigation.py -v)
   add_test(NAME test_patrol_route COMMAND ${Python3_EXECUTABLE} -m unittest discover
@@ -129,6 +138,14 @@ if(BUILD_TESTING)
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_simulation_scene.py -v)
   add_test(NAME test_system_supervisor COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_system_supervisor.py -v)
+  add_test(NAME test_runtime_journal COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_runtime_journal.py -v)
+  add_test(NAME test_workbench_ros_diagnostics COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_workbench_ros_diagnostics.py -v)
+  add_test(NAME test_workbench_diagnostics COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_workbench_diagnostics.py -v)
+  add_test(NAME test_mapping_session COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_mapping_session.py -v)
   find_package(ament_cmake_gtest REQUIRED)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_synthetic_replay

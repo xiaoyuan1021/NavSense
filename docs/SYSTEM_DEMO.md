@@ -1,8 +1,21 @@
-# 仿真巡检系统运行说明
+# 仿真建图与巡检系统运行说明
 
-当前目标是“一键启动 → 仿真巡视 → 首次记录 → 对比巡检 → 导航复核 → 界面结果与报告”。Gazebo 传感器、几何感知、已知地图定位、Nav2 和 QML 已接入，当前为集成原型，完整任务验收尚未通过。算法深度和训练扩展暂缓，优先使整套系统可运行、可检查。
+默认入口打开建图工作台。工作台在点击“开始建图”时启动 Gazebo 和激光 SLAM，支持手动驾驶与地图保存。已知地图下的原巡检模式使用单独入口，支持首次记录、对比巡检、导航复核和结果报告。
 
-## 已验证范围
+## 验证默认建图工作台
+
+日常运行只需打开工作台。若需复现集成检查，先关闭已有仿真，在 Ubuntu 桌面终端执行以下命令。检查会启动独立 Gazebo，实际模拟按钮操作让仿真机器人转向、前进，检查里程计停车、地图更新、地图文件与诊断摘要，然后结束仿真。
+
+```bash
+cd ~/projects/navsense
+source scripts/ros_environment.sh
+source install/setup.bash
+QT_QUICK_BACKEND=software python3 src/obstacle_perception/test/check_mapping_workbench.py
+```
+
+结果在 `/tmp/navsense-mapping-workbench.json`，窗口截图在同名 PNG。每次建图的原始日志、运行时间线、故障查找步骤见 [界面与日志说明](GUI.md)。
+
+## 巡检模式的既有验证
 
 | 检查 | 结果与边界 |
 | --- | --- |
@@ -15,7 +28,7 @@
 | 界面布局 | 7 种状态、3 个设置抽屉页，在 1040×720 和 1280×780 下加载无 QML 警告；预览使用示例数据 |
 | 一键入口 | Ubuntu 曾通过旧版 10 项进程策略检查；最新完整入口生命周期尚未实机验收 |
 
-最新 Windows 测试共 281 项：279 项通过、2 项 Linux 专用检查跳过。完整状态见 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)。
+该巡检版本在 Windows 运行 281 项测试，其中 279 项通过，2 项 Linux 专用检查跳过。建图工作台的 VMware 端到端验证单独记录。完整状态见 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)。
 
 ## Ubuntu 环境与编译
 
@@ -36,11 +49,11 @@ CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential
 source install/setup.bash
 ```
 
-当前启动已知地图、AMCL 和 Nav2，尚未运行 SLAM 建图。深度相机是 Gazebo 实际生成的传感器，当前障碍物来自 C++ 点云几何聚类，未使用语义识别或训练模型，也没有物理机器人验收记录。
+建图模式使用 TurtleBot3 激光雷达、SLAM Toolbox 和地图保存服务。巡检模式使用已知地图、AMCL 和 Nav2，障碍物来自 Gazebo 深度点云的 C++ 几何聚类。
 
 启动脚本统一加载 `scripts/ros_environment.sh`，默认使用 Cyclone DDS，保留用户显式设置的 `RMW_IMPLEMENTATION`。手动运行检查或 ROS 命令也应先加载该文件。切换通信实现后，先执行 `ros2 daemon stop`，再启动新的 CLI。
 
-## 启动与关闭
+## 打开工作台并建图
 
 在完成编译的 Ubuntu 桌面中运行：
 
@@ -49,7 +62,15 @@ cd ~/projects/navsense
 bash scripts/run_system.sh
 ```
 
-该入口检查图形环境和工作空间，启动仿真及巡检窗口，并用工程锁防止同一工程重复启动。默认关闭 Gazebo 客户端和 RViz，以降低虚拟机负载。
+`bash scripts/run_gui.sh` 同样打开工作台。点击“开始建图”，等地图出现、方向按钮亮起后按住方向键按钮移动，松开即停。可随时在“运行日志”中查看状态。完成一段路线后点击“保存地图”，成功后再选择“结束建图”。
+
+地图保存在 `~/.local/share/navsense/maps/` 下，每次保存生成独立目录，内含 `map.yaml` 与 `map.pgm`。工作台日志默认在 `~/.local/state/navsense/logs/`。若配置了绝对路径 `XDG_STATE_HOME`，日志改存至该目录下的 `navsense/logs/`。每次启动仿真还会记录 `simulation-*.log` 的实际位置，通常与工作台日志同目录。控件说明见 [GUI 文档](GUI.md)。
+
+工作台启动的建图进程持有工程锁，结束建图或工作台退出时清理所属进程组。默认关闭 Gazebo 客户端和 RViz，以降低虚拟机负载。
+
+## 启动与关闭已知地图巡检
+
+在 Ubuntu 桌面终端运行 `bash scripts/run_system.sh --inspection` 可同时启动巡检仿真和巡检窗口。
 
 如需分别启动，在两个终端中运行：
 
@@ -61,17 +82,18 @@ bash scripts/run_simulation.sh
 ```
 
 ```bash
-# 终端二：默认打开巡检窗口；--system 保留兼容
-bash scripts/run_gui.sh
+# 终端二：已有巡检仿真时，只打开巡检窗口
+bash scripts/run_gui.sh --inspection
+# --system 是上述 GUI 模式的兼容别名
 # 原合成感知、评估、RViz 和变化回放工具：
 # bash scripts/run_gui.sh --tools
 ```
 
 一键入口下，正常关闭巡检窗口后会停止其启动的仿真；Ctrl+C 会先请求界面取消导航并等待终态。若界面异常或停止确认超时，监管进程先停止自己启动的整个仿真进程组，再收掉界面，并报告异常。该策略已有单元检查，最新完整入口仍待实机验收。分别启动时，关闭界面后还需在仿真终端按 Ctrl+C。
 
-每次一键启动的日志位于 `output/system/<唯一目录>/`，包含 `supervisor.log`、`simulation.log`、`gui.log`、`result.json` 和 ROS 日志。退出异常或停止未确认时，应保留该目录，不能把强制收尾计为任务正常完成。
+每次使用 `run_system.sh --inspection` 启动巡检的日志位于 `output/system/<唯一目录>/`，包含 `supervisor.log`、`simulation.log`、`gui.log`、`result.json` 和 ROS 日志。退出异常或停止未确认时，应保留该目录，不能把强制收尾计为任务正常完成。
 
-## 新界面操作
+## 巡检窗口操作
 
 1. 等待地图、定位和传感器状态就绪。主流程依次为“准备路线 → 记录现场 → 对比巡检 → 查看结果”；“设置”内有“路线”“演示场景”“运行详情”三个页面。
 2. 打开“设置 → 演示场景”，选择“初始现场”，点击“应用到仿真场景”，等待操作完成。这会修改 Gazebo 中的实际场景。
@@ -86,7 +108,7 @@ bash scripts/run_gui.sh
 
 导出报告保存在 `~/.local/share/navsense/reports/`，界面会显示导出结果。界面示例截图与 `output/` 本地布局预览只用于展示排版，不能作为任务完成或检测正确性的证据。
 
-## 分项与完整链路检查
+## 巡检分项与完整链路检查
 
 以下检查需要仿真已运行。先加载同一 ROS 环境和工作空间：
 

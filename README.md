@@ -1,8 +1,28 @@
-# NavSense · 环境变化巡检
+# NavSense · 机器人建图与巡检
 
-基于 ROS2 的环境变化巡检原型：接收深度相机点云，分割地面、聚类障碍物，结合已知地图定位、Nav2 路线执行和 QML 界面，支持首次记录、对比巡检与疑点复核。
+NavSense 默认打开机器人建图工作台。在 VMware Ubuntu 桌面上，可以手动驾驶 Gazebo 中的 TurtleBot3，用激光雷达生成房间地图，并把地图保存到本地。已知地图下的 Nav2 巡检另有入口，可用于首次记录、对比巡检和疑点复核。
 
-当前已接入真实仿真传感器与导航，完整任务验收尚未通过。各部分的验证结果和限制见下文及[实现状态](docs/IMPLEMENTATION_STATUS.md)。
+## 快速开始
+
+在 Ubuntu 桌面终端进入项目。首次运行或更新代码后，先编译工作区。仿真依赖见[系统运行说明](docs/SYSTEM_DEMO.md)。
+
+```bash
+cd ~/projects/navsense
+source scripts/ros_environment.sh
+CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential
+bash scripts/run_system.sh
+```
+
+1. 点击 **开始建图**，工作台将启动 Gazebo 和 SLAM。等地图出现、方向按钮亮起。
+2. 按住方向按钮移动或转向，松开即停车。观察地图轮廓随扫描更新。
+3. 点击 **保存地图**，界面会显示 `map.yaml` 的路径。同一目录中的 `map.pgm` 保存栅格图像。需要保留地图时，先保存再点 **结束建图**。
+4. 点击 **展开日志** 查看近期事件。持久日志默认写在 `~/.local/state/navsense/logs/`，地图写在 `~/.local/share/navsense/maps/`。
+
+遇到问题时选 **展开日志 → 复制诊断摘要**，可获取这次运行的编号、出错阶段和日志位置。下图是 Ubuntu 虚拟机中手动探索并保存地图后的实际窗口。
+
+![虚拟机中实际建图、驾驶与保存后的机器人工作台](docs/images/mapping-workbench.png)
+
+以后直接运行 `bash scripts/run_system.sh` 或 `bash scripts/run_gui.sh` 即可打开工作台。要从头运行已知地图巡检，使用 `bash scripts/run_system.sh --inspection`。已有巡检仿真运行时，只需 `bash scripts/run_gui.sh --inspection`。合成感知和回放工具使用 `bash scripts/run_gui.sh --tools`。详细操作见 [GUI 说明](docs/GUI.md)。
 
 > C++17 · ROS2 Humble · PCL · tf2 · CMake/colcon ｜ 2027 届校招项目
 
@@ -27,17 +47,17 @@
 
 ## Obs3D 扩展进度
 
-在 VMware Ubuntu 22.04 / ROS2 Humble 上，已将 Gazebo 深度、点云、几何障碍物、采集时刻 TF、AMCL 定位、Nav2 动作接口和巡检任务协调器接到同一界面。当前使用已知地图定位，尚未运行 SLAM 建图；物体观测来自几何聚类，尚未接入语义识别或训练模型。
+建图工作台使用激光 SLAM。独立的巡检模式使用已知地图定位，已将 Gazebo 深度、点云、几何障碍物、采集时刻 TF、AMCL、Nav2 动作和巡检协调器接到同一界面。巡检的物体观测来自几何聚类，语义识别与模型训练待接入。
 
-最新验证记录：
+巡检模式的既有验证记录如下。
 
 - Nav2 单点导航、两点巡视到达 2/2，以及再次启动后的取消和真实停止确认均已通过。
 - 真实仿真深度链检查记录到 11 帧同时间戳数据，5 次 `map` TF 校验通过；ROS 观测源在 30 秒采样中输出 15 帧有效且定位合格的观测。
 - 一次真实系统试运行中，参考路线和变化路线各到达 2/2，随后进入复核；在 420 秒墙钟期限到达后主动取消，完整任务未通过验收。该次 `moved` 事件涉及背景对象，不能计作目标物体移动的正确检测。
 - 最新 PCL 仿真配置、0.5 m 关联阈值和候选收尾观察已完成代码与单元测试，尚未完成整条链路的 VM 复验。
-- 最新 Windows 测试共运行 281 项：279 项通过，2 项 Linux 专用检查跳过。
+- 该版本在 Windows 共运行 281 项测试，279 项通过，2 项 Linux 专用检查跳过。
 
-默认 [QML 界面](docs/GUI.md)按“准备路线 → 记录现场 → 对比巡检 → 查看结果”组织操作。7 种界面状态、3 个设置抽屉页，以及 1040×720、1280×780 两种窗口尺寸加载检查无 QML 警告；这些界面检查不代表真实任务完成。
+巡检窗口按“准备路线 → 记录现场 → 对比巡检 → 查看结果”组织操作。7 种界面状态、3 个设置抽屉页，以及 1040×720、1280×780 两种窗口尺寸加载检查无 QML 警告。
 
 ![NavSense 巡检界面布局预览，使用示例数据](docs/images/inspection-layout-preview.png)
 
@@ -67,29 +87,6 @@ python -m unittest discover -s src/obstacle_perception/test -p test_synthetic_re
 
 导出文件已存在时会拒绝覆盖，请换一个输出文件名。数据内容、读取方法、阶段核查和下一步见
 [Obs3D 阶段 0 核查](docs/OBS3D_STAGE0.md)。
-
-## 快速开始
-
-```bash
-# 依赖与仿真包见 docs/SYSTEM_DEMO.md；在 Ubuntu 桌面终端运行
-cd ~/projects/navsense
-source scripts/ros_environment.sh
-CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential
-source install/setup.bash
-
-# 同时启动仿真和巡检界面
-bash scripts/run_system.sh
-```
-
-仿真已运行时，可单独打开界面或旧工具面板：
-
-```bash
-bash scripts/run_gui.sh          # 默认巡检窗口；--system 兼容保留
-bash scripts/run_gui.sh --tools  # 原合成感知、评估与回放工具
-```
-
-操作依次使用“设置 → 演示场景”“使用示例路线”“开始首次记录”“开始对比巡检”“导出”，详见[系统运行说明](docs/SYSTEM_DEMO.md)。
-一键入口的进程关闭策略已有单元测试；Ubuntu 此前版本的 10 项检查通过，最新完整入口生命周期尚未实机验收。运行日志保存到 `output/system/<唯一目录>/`。
 
 ## 目录
 

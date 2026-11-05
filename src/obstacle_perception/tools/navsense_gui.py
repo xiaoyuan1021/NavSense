@@ -202,17 +202,21 @@ class Console(QObject):
         self.node.destroy_node()
 
 
-def run_system_window():
-    """Dedicated complete-system window; creates no external GUI child groups."""
+def run_system_window(*, inspection=False):
+    """Run one desktop window and let its controller confirm a safe exit."""
     from PyQt5.QtCore import QEvent
+    from gui_workbench import WorkbenchController
     app = QGuiApplication([sys.argv[0]])
     app.setQuitOnLastWindowClosed(False)
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
-    bridge = NavigationController()
+    bridge = NavigationController() if inspection else WorkbenchController()
     engine = QQmlApplicationEngine()
-    engine.rootContext().setContextProperty('navigationBridge', bridge)
+    engine.rootContext().setContextProperty('navigationBridge' if inspection else 'workbenchBridge', bridge)
+    if not inspection:
+        engine.warnings.connect(bridge.note_qml_warnings)
     share = Path(get_package_share_directory('obstacle_perception'))
-    engine.load(QUrl.fromLocalFile(str(share / 'qml/NavigationWindow.qml')))
+    filename = 'NavigationWindow.qml' if inspection else 'RobotWorkbench.qml'
+    engine.load(QUrl.fromLocalFile(str(share / 'qml' / filename)))
     if not engine.rootObjects():
         bridge.close()
         rclpy.shutdown()
@@ -228,6 +232,9 @@ def run_system_window():
         def eventFilter(self, watched, event):
             if event.type() == QEvent.Close:
                 event.ignore()
+                if not inspection and bridge.mappingState == 'mapping' and not bridge.busy:
+                    window.confirmWorkbenchClose()
+                    return True
                 request_exit()
                 return True
             return super().eventFilter(watched, event)
@@ -241,37 +248,46 @@ def run_system_window():
     timer.timeout.connect(lambda: request_exit() if exit_requested[0] else None)
     timer.start(100)
     window.show()
+    previous_hook = sys.excepthook
+    def capture_exception(kind, value, tb):
+        # PyQt sends uncaught slot exceptions here, outside the caller of exec_().
+        try:
+            bridge.record_crash(kind, value, tb)
+        finally:
+            previous_hook(kind, value, tb)
+            app.exit(1)
+    if not inspection:
+        sys.excepthook = capture_exception
     try:
-        app.exec_()
+        return app.exec_()
     finally:
+        sys.excepthook = previous_hook
         timer.stop()
-        if not bridge.requestClose():
-            while bridge.busy:
-                app.processEvents()
-                time.sleep(0.01)
+        while not bridge.requestClose():
+            app.processEvents()
+            time.sleep(0.01)
         sip.delete(engine)
         bridge.close()
         rclpy.shutdown()
-    return 0
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Open the environment-change system window by default; use --tools for the legacy tool panel.')
+        description='Open the mapping workbench. Use --inspection for the inspection window.')
     parser.add_argument('--smoke-test', action='store_true', help='Load QML, collect real ROS frames, stop and exit')
     parser.add_argument('--screenshot', help='Save the smoke-test window to a PNG file')
     parser.add_argument('--replay-smoke-test', action='store_true', help='Verify the change replay QML window')
     window_mode = parser.add_mutually_exclusive_group()
-    window_mode.add_argument('--system', action='store_true',
-                             help='Open the system window (default; retained for compatibility)')
+    window_mode.add_argument('--inspection', '--system', action='store_true',
+                             help='Open the inspection window for a known-map simulation')
     window_mode.add_argument('--tools', action='store_true',
                              help='Open the legacy synthetic perception and replay tool panel')
     args = parser.parse_args()
     os.environ['QT_QUICK_CONTROLS_STYLE'] = 'Material'
-    if args.system or not (args.tools or args.smoke_test or args.replay_smoke_test):
+    if args.inspection or not (args.tools or args.smoke_test or args.replay_smoke_test):
         if args.smoke_test or args.replay_smoke_test or args.screenshot:
-            parser.error('--system is interactive; use check_live_system_gui.py for validation screenshots')
-        return run_system_window()
+            parser.error('interactive windows do not accept smoke-test or screenshot options')
+        return run_system_window(inspection=args.inspection)
     app = QGuiApplication([sys.argv[0]])
     app.setQuitOnLastWindowClosed(False)
     rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)

@@ -25,6 +25,7 @@ Rectangle {
     property bool interactionEnabled: true
     property bool editMode: false
     property bool compactHeader: false
+    property bool inspectionLegend: true
     signal goalPicked(real x, real y)
     property bool fitKnownArea: true
 
@@ -351,17 +352,19 @@ Rectangle {
         spacing: root.compactHeader ? 8 : 10; visible: root.mapReady
         Repeater {
             model: [{label:"机器人",color:"#2f6fed",kind:"robot",show:true},
+                    {label:"空地",color:"#ffffff",kind:"free",show:!root.inspectionLegend},
                     {label:"未知",color:"#e6ebf2",kind:"area",show:true},{label:"障碍",color:"#526781",kind:"area",show:true},
-                    {label:"规划路径",color:"#2f6fed",kind:"line",show:true},{label:"行走轨迹",color:"#7bb9ae",kind:"line",show:true},
-                    {label:"路线点",color:"#2f6fed",kind:"number",show:true},{label:"已到达",color:"#148977",kind:"number",show:true},
-                    {label:"当前目标",color:"#148977",kind:"goal",show:!!(root.goal && root.goal.valid)},
-                    {label:"确认变化",color:"#2f6fed",kind:"change",show:!!(root.changeEvents && root.changeEvents.length)}]
+                    {label:"规划路径",color:"#2f6fed",kind:"line",show:root.inspectionLegend},{label:"行走轨迹",color:"#7bb9ae",kind:"line",show:true},
+                    {label:"路线点",color:"#2f6fed",kind:"number",show:root.inspectionLegend},{label:"已到达",color:"#148977",kind:"number",show:root.inspectionLegend},
+                    {label:"当前目标",color:"#148977",kind:"goal",show:root.inspectionLegend && !!(root.goal && root.goal.valid)},
+                    {label:"确认变化",color:"#2f6fed",kind:"change",show:root.inspectionLegend && !!(root.changeEvents && root.changeEvents.length)}]
             delegate: Row {
                 spacing: 5; height: 18; visible: modelData.show
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 16; height: modelData.kind === "line" ? 3 : 16
-                    radius: modelData.kind === "area" ? 3 : 8; color: modelData.color
+                    radius: modelData.kind === "area" || modelData.kind === "free" ? 3 : 8; color: modelData.color
+                    border.width: modelData.kind === "free" ? 1 : 0; border.color: "#acbacd"
                     Text { anchors.centerIn: parent; text: modelData.kind === "number" ? "1" : modelData.kind === "change" ? "移" : modelData.kind === "robot" ? "▲" : modelData.kind === "goal" ? "+" : ""; color: "white"; font.pixelSize: 10; font.bold: true }
                 }
                 Text { text: modelData.label; color: "#63758d"; font.pixelSize: 13 }
