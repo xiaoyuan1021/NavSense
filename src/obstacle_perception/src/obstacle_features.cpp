@@ -20,10 +20,8 @@ ObstacleFeature FeatureExtractor::computeFeature(const Cloud& cloud,
     return f;
   }
 
-  Eigen::Vector3f sum = Eigen::Vector3f::Zero();
-  Eigen::Vector3f mn = cluster.indices.empty()
-                           ? Eigen::Vector3f::Zero()
-                           : Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+  Eigen::Vector3d sum = Eigen::Vector3d::Zero();
+  Eigen::Vector3f mn = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
   Eigen::Vector3f mx = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
 
   for (int idx : cluster.indices) {
@@ -31,15 +29,20 @@ ObstacleFeature FeatureExtractor::computeFeature(const Cloud& cloud,
       continue;
     }
     const auto& p = cloud[idx];
+    if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) {
+      continue;
+    }
     const Eigen::Vector3f v(p.x, p.y, p.z);
-    sum += v;
+    sum += v.cast<double>();
     mn = mn.cwiseMin(v);
     mx = mx.cwiseMax(v);
+    ++f.point_count;
   }
 
-  const float count = static_cast<float>(cluster.indices.size());
-  f.point_count = static_cast<uint32_t>(cluster.indices.size());
-  f.centroid = sum / count;
+  if (f.point_count == 0) {
+    return f;
+  }
+  f.centroid = (sum / static_cast<double>(f.point_count)).cast<float>();
   f.min_pt = mn;
   f.max_pt = mx;
   f.dimensions = mx - mn;
@@ -48,8 +51,27 @@ ObstacleFeature FeatureExtractor::computeFeature(const Cloud& cloud,
   f.distance = std::hypot(f.centroid.x() - params_.reference_origin.x(),
                           f.centroid.y() - params_.reference_origin.y());
 
-  // 相对地面高度：有可信地面时用 ground_z，否则置 0
-  f.height = params_.has_ground ? (f.centroid.z() - params_.ground_z) : 0.0F;
+  // 高度是质心到地面的竖直距离；斜面必须在质心处求 z，不能用参考原点的 z。
+  if (params_.has_ground) {
+    double ground_z = params_.ground_z;
+    if (params_.ground_plane) {
+      const auto& plane = *params_.ground_plane;
+      if (std::isfinite(plane.a) && std::isfinite(plane.b) &&
+          std::isfinite(plane.c) && std::isfinite(plane.d) &&
+          std::fabs(plane.c) > 1e-6F) {
+        ground_z = -(static_cast<double>(plane.a) * f.centroid.x() +
+                     static_cast<double>(plane.b) * f.centroid.y() + plane.d) /
+                   plane.c;
+      } else {
+        ground_z = std::numeric_limits<double>::quiet_NaN();
+      }
+    }
+    const double height = static_cast<double>(f.centroid.z()) - ground_z;
+    if (std::isfinite(height) &&
+        std::fabs(height) <= std::numeric_limits<float>::max()) {
+      f.height = static_cast<float>(height);
+    }
+  }
 
   f.confidence = computeConfidence(f.point_count, f.dimensions);
   return f;
@@ -65,7 +87,7 @@ std::vector<ObstacleFeature> FeatureExtractor::extract(
   for (std::size_t i = 0; i < clusters.clusters.size(); ++i) {
     ObstacleFeature f =
         computeFeature(cloud, clusters.clusters[i], static_cast<uint32_t>(i));
-    if (f.confidence >= params_.min_confidence) {
+    if (f.point_count > 0 && f.confidence >= params_.min_confidence) {
       out.push_back(f);
     }
   }

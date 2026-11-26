@@ -1,0 +1,6 @@
+prepare_simulation.py
+/home/xiaoyuan/projects/navsense-validation-20261119/output/simulation/nav2_vm.yaml
+
+prepare_sensor_model.py
+/home/xiaoyuan/projects/navsense-validation-20261119/output/simulation/waffle_depth.model
+

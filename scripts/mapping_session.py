@@ -44,7 +44,7 @@ class MappingSession(Supervisor):
         finally:
             # Includes descendants that outlive ros2 launch. The workspace lock
             # remains held throughout graceful shutdown and any escalation.
-            self._stop_group(self.simulation)
+            self._stop_group(self.simulation, leader_first=True)
         if requested and not self.escalations:
             self.log('建图仿真已停止。')
             return 0

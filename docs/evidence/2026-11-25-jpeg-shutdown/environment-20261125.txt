@@ -1,0 +1,9 @@
+2026-11-25T14:39:13+00:00
+Linux xiaoyuan-virtual-machine 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC  x86_64 x86_64 x86_64 GNU/Linux
+1.20.3
+1.20.1
+1.20.1
+gstreamer1.0-plugins-good:amd64	1.20.3-0ubuntu1.10
+libgstreamer-plugins-base1.0-dev:amd64	1.20.1-1ubuntu0.9
+libgstreamer1.0-dev:amd64	1.20.3-0ubuntu1.2
+libjpeg-turbo8:amd64	2.1.2-0ubuntu1

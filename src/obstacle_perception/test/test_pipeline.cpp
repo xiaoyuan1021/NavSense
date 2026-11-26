@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <stdexcept>
 #include <vector>
 
 #include "obstacle_perception/pipeline.hpp"
@@ -92,4 +93,40 @@ TEST(Pipeline, RecordsStageTiming) {
   auto result = pipeline.process(makeScene());
   const auto& timing = pipeline.lastTiming();
   EXPECT_GT(timing.total_ms, 0.0) << "W7：分阶段计时尚未实现";
+  EXPECT_GT(timing.total_ms, timing.filter_ms + timing.ground_ms +
+                                timing.cluster_ms + timing.features_ms);
+}
+
+TEST(Pipeline, NullInputClearsPreviousDebugClouds) {
+  obstacle_perception::PerceptionPipeline pipeline({});
+  pipeline.process(makeScene());
+  ASSERT_FALSE(pipeline.filteredCloud()->empty());
+  ASSERT_FALSE(pipeline.groundCloud()->empty());
+  ASSERT_FALSE(pipeline.nongroundCloud()->empty());
+
+  const auto result = pipeline.process(nullptr);
+  EXPECT_TRUE(result.obstacles.empty());
+  EXPECT_EQ(result.points_in, 0U);
+  EXPECT_TRUE(pipeline.filteredCloud()->empty());
+  EXPECT_TRUE(pipeline.groundCloud()->empty());
+  EXPECT_TRUE(pipeline.nongroundCloud()->empty());
+  EXPECT_EQ(pipeline.lastTiming().filter_ms, 0.0);
+  EXPECT_EQ(pipeline.lastTiming().cluster_ms, 0.0);
+}
+
+TEST(Pipeline, InvalidConfigUpdatePreservesWorkingConfiguration) {
+  obstacle_perception::PipelineConfig config;
+  obstacle_perception::PerceptionPipeline pipeline(config);
+  const auto cloud = makeScene();
+  const auto before = pipeline.process(cloud);
+  ASSERT_FALSE(before.obstacles.empty());
+
+  config.cluster_tolerance = -1.0F;
+  EXPECT_THROW(pipeline.setConfig(config), std::invalid_argument);
+  const auto after = pipeline.process(cloud);
+  ASSERT_EQ(after.obstacles.size(), before.obstacles.size());
+  EXPECT_EQ(after.points_after_filter, before.points_after_filter);
+  EXPECT_FLOAT_EQ(after.obstacles.front().distance, before.obstacles.front().distance);
+  EXPECT_THROW(obstacle_perception::PerceptionPipeline invalid(config),
+               std::invalid_argument);
 }

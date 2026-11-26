@@ -74,7 +74,16 @@ class FakeGroup:
         return self.alive
 
     def send(self, signum):
-        self.scenario.events.append((self.name, signum, self.scenario.now))
+        self._send(signum, 'group')
+
+    def send_leader(self, signum):
+        if self.poll() is not None:
+            return False
+        self._send(signum, 'leader')
+        return True
+
+    def _send(self, signum, target):
+        self.scenario.events.append((self.name, signum, self.scenario.now, target))
         if self.name == 'simulation':
             if self.scenario.kind in {'hung_gui', 'delayed_kill'}:
                 if signum == 9:
@@ -124,6 +133,8 @@ class SupervisorTests(unittest.TestCase):
         gui_stop = next(i for i,e in enumerate(events) if e[:2] == ('gui','stopped'))
         sim_signal = next(i for i,e in enumerate(events) if e[:2] == ('simulation',2))
         self.assertLess(gui_stop, sim_signal)
+        self.assertEqual(events[sim_signal][3], 'leader')
+        self.assertEqual(next(e[3] for e in events if e[:2] == ('gui', 2)), 'group')
 
     def test_hung_gui_is_forced_only_after_simulator_is_confirmed_stopped(self):
         for kind in ('hung_gui', 'delayed_kill'):
@@ -214,6 +225,111 @@ class LinuxOwnershipTests(unittest.TestCase):
                 finally:
                     if group.running():
                         group.send(signal.SIGKILL)
+
+
+@unittest.skipUnless(sys.platform.startswith('linux'), 'requires Linux signal forwarding and /proc')
+class LinuxLaunchShutdownTests(unittest.TestCase):
+    """Real subprocesses model a launcher forwarding INT to its child."""
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        (self.root / 'child.py').write_text('''
+import signal, sys, time
+from pathlib import Path
+mode = sys.argv[1]
+stop_at = None
+interrupts = 0
+def received(signum, frame):
+    global stop_at, interrupts
+    with Path('child-signals').open('a') as stream:
+        stream.write(str(signum) + '\\n')
+    if signum == signal.SIGINT:
+        interrupts += 1
+    if mode != 'ignore':
+        stop_at = time.monotonic() + .15
+signal.signal(signal.SIGINT, received)
+signal.signal(signal.SIGTERM, received)
+Path('child-ready').write_text('ready')
+while stop_at is None or time.monotonic() < stop_at:
+    time.sleep(.01)
+sys.exit(0 if interrupts <= 1 else 33)
+''', encoding='utf-8')
+        (self.root / 'leader.py').write_text('''
+import signal, subprocess, sys, time
+from pathlib import Path
+mode = sys.argv[1]
+child = subprocess.Popen([sys.executable, 'child.py', mode])
+def received(signum, frame):
+    with Path('leader-signals').open('a') as stream:
+        stream.write(str(signum) + '\\n')
+    if signum == signal.SIGINT:
+        child.send_signal(signum)
+signal.signal(signal.SIGINT, received)
+signal.signal(signal.SIGTERM, received)
+while not Path('child-ready').exists():
+    time.sleep(.01)
+Path('leader-ready').write_text('ready')
+if mode == 'early_exit':
+    sys.exit(7)
+while child.poll() is None:
+    time.sleep(.01)
+sys.exit(child.returncode)
+''', encoding='utf-8')
+
+    def wait_for(self, predicate, seconds=5):
+        deadline = time.monotonic() + seconds
+        while not predicate() and time.monotonic() < deadline:
+            time.sleep(.01)
+        self.assertTrue(predicate(), (self.root / 'process.log').read_text())
+
+    def start(self, mode):
+        stream = (self.root / 'process.log').open('w')
+        self.addCleanup(stream.close)
+        group = launcher.ProcessGroup('launch-stub', [sys.executable, 'leader.py', mode],
+                                      self.root, stream, os.environ.copy())
+
+        def cleanup():
+            if group.running():
+                group.send(signal.SIGKILL)
+                self.wait_for(lambda: not group.running())
+
+        self.addCleanup(cleanup)
+        self.wait_for(lambda: (self.root / 'leader-ready').is_file())
+        return group
+
+    def stop(self, group, grace=1):
+        supervisor = launcher.Supervisor(self.root, self.root, stop_grace_seconds=grace)
+        with contextlib.redirect_stdout(io.StringIO()):
+            supervisor._stop_group(group, leader_first=True)
+        self.assertFalse(group.running())
+        return supervisor
+
+    def test_forwarding_launcher_delivers_exactly_one_interrupt_to_child(self):
+        group = self.start('forward')
+        supervisor = self.stop(group)
+        self.assertEqual(group.poll(), 0)
+        self.assertEqual((self.root / 'child-signals').read_text().splitlines(), ['2'])
+        self.assertEqual((self.root / 'leader-signals').read_text().splitlines(), ['2'])
+        self.assertFalse(supervisor.escalations)
+
+    def test_exited_leader_skips_interrupt_and_terminates_orphan(self):
+        group = self.start('early_exit')
+        self.wait_for(lambda: group.poll() is not None)
+        self.assertEqual(group.poll(), 7)
+        self.assertTrue(group.running())
+        supervisor = self.stop(group)
+        self.assertEqual((self.root / 'child-signals').read_text().splitlines(), ['15'])
+        self.assertFalse((self.root / 'leader-signals').exists())
+        self.assertFalse(supervisor.escalations)
+
+    def test_ignored_signals_escalate_to_owned_group_kill(self):
+        group = self.start('ignore')
+        supervisor = self.stop(group, grace=.3)
+        self.assertEqual(group.poll(), -signal.SIGKILL)
+        self.assertEqual(supervisor.escalations, ['launch-stub'])
+        self.assertEqual((self.root / 'child-signals').read_text().splitlines(), ['2', '15'])
+        self.assertEqual((self.root / 'leader-signals').read_text().splitlines(), ['2', '15'])
 
 
 if __name__ == '__main__':

@@ -1,0 +1,11 @@
+test_already_failed_leader_is_not_graceful_without_signals (__main__.ShutdownReportTests) ... ok
+test_clean_children_pass (__main__.ShutdownReportTests) ... ok
+test_internal_escalation_rejects_even_if_child_later_exits_cleanly (__main__.ShutdownReportTests) ... ok
+test_missing_exit_record_is_not_success (__main__.ShutdownReportTests) ... ok
+test_missing_or_empty_log_is_not_success (__main__.ShutdownReportTests) ... ok
+test_nonzero_child_exit_retains_returncode_and_source_line (__main__.ShutdownReportTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.008s
+
+OK

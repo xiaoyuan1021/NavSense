@@ -1,0 +1,3 @@
+[INFO] [1795620322.279929464] [depth_debug_video]: Depth video: http://127.0.0.1:18180/ image=/navsense_video_test/depth
+[WARN] [1795620323.758650616] [depth_debug_video]: Rejected depth image (1): depth encoding must be 32FC1 (metres) or 16UC1 (millimetres)
+[INFO] [1795620323.780698576] [rclcpp]: signal_handler(SIGINT/SIGTERM)

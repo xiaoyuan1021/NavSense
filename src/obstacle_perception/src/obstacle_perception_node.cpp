@@ -1,10 +1,14 @@
 // obstacle_perception / obstacle_perception_node.cpp
 // ROS2 节点：参数 / 话题 / QoS 样板 + cloudCallback 完整流程（SPEC §2.1）。
 // 输入默认 BestEffort，可为可靠的仿真相机启用 Reliable；输出使用 Reliable。
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <functional>
+#include <limits>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 #include <obstacle_perception_interfaces/msg/obstacle.hpp>
@@ -12,6 +16,7 @@
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
 #include <pcl_conversions/pcl_conversions.h>
+#include <rcl_interfaces/msg/parameter_descriptor.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <visualization_msgs/msg/marker.hpp>
@@ -19,6 +24,7 @@
 
 #include "obstacle_perception/frame_transform.hpp"
 #include "obstacle_perception/pipeline.hpp"
+#include "obstacle_perception/pipeline_config.hpp"
 #include "obstacle_perception/stats.hpp"
 
 namespace obstacle_perception {
@@ -65,74 +71,128 @@ class ObstaclePerceptionNode : public rclcpp::Node {
 
  private:
   // ─────────────────────────── 参数（样板） ───────────────────────────
+  template <typename T>
+  void declareStartupParameter(const std::string& name, const T& value) {
+    rcl_interfaces::msg::ParameterDescriptor descriptor;
+    descriptor.read_only = true;
+    descriptor.description = "Startup-only parameter; restart the node to change it.";
+    declare_parameter<T>(name, value, descriptor);
+  }
+
+  static float checkedFloat(double value, const std::string& name) {
+    const double limit = static_cast<double>(std::numeric_limits<float>::max());
+    if (!std::isfinite(value) || value < -limit || value > limit) {
+      throw std::invalid_argument(name + " must be finite and fit in float32");
+    }
+    const float narrowed = static_cast<float>(value);
+    if (value != 0.0 && narrowed == 0.0F) {
+      throw std::invalid_argument(name + " is too small to represent in float32");
+    }
+    return narrowed;
+  }
+
+  float floatParameter(const std::string& name) const {
+    return checkedFloat(get_parameter(name).as_double(), name);
+  }
+
+  template <typename T>
+  T integerParameter(const std::string& name) const {
+    const auto value = get_parameter(name).as_int();
+    if (value < static_cast<int64_t>(std::numeric_limits<T>::lowest()) ||
+        value > static_cast<int64_t>(std::numeric_limits<T>::max())) {
+      throw std::invalid_argument(name + " is outside the supported integer range");
+    }
+    return static_cast<T>(value);
+  }
+
   void declareParameters() {
-    declare_parameter<std::string>("input_mode", "pointcloud");
-    declare_parameter<std::string>("input_topic", "/camera/depth/points");
-    declare_parameter<bool>("input_reliable", false);
-    declare_parameter<std::string>("depth_topic", "/camera/depth/image_rect_raw");
-    declare_parameter<std::string>("camera_info_topic", "/camera/camera_info");
-    declare_parameter<std::string>("output_frame", "base_link");
-    declare_parameter<double>("tf_timeout_s", 0.05);
+    declareStartupParameter<std::string>("input_mode", "pointcloud");
+    declareStartupParameter<std::string>("input_topic", "/camera/depth/points");
+    declareStartupParameter<bool>("input_reliable", false);
+    declareStartupParameter<std::string>("depth_topic", "/camera/depth/image_rect_raw");
+    declareStartupParameter<std::string>("camera_info_topic", "/camera/camera_info");
+    declareStartupParameter<std::string>("output_frame", "base_link");
+    declareStartupParameter<double>("tf_timeout_s", 0.05);
 
-    declare_parameter<double>("voxel_leaf_size", 0.05);
+    declareStartupParameter<double>("voxel_leaf_size", 0.05);
 
-    declare_parameter<std::vector<double>>("roi_min", {-2.0, -1.5, -0.30});
-    declare_parameter<std::vector<double>>("roi_max", {6.0, 1.5, 2.00});
+    declareStartupParameter<std::vector<double>>("roi_min", {-2.0, -1.5, -0.30});
+    declareStartupParameter<std::vector<double>>("roi_max", {6.0, 1.5, 2.00});
 
-    declare_parameter<std::string>("ground_method", "ransac");
-    declare_parameter<double>("ground_distance_threshold", 0.03);
-    declare_parameter<int>("ground_max_iterations", 100);
-    declare_parameter<double>("ground_angle_tol_deg", 10.0);
-    declare_parameter<double>("ground_min_inlier_ratio", 0.15);
-    declare_parameter<int>("random_seed", 42);
+    declareStartupParameter<std::string>("ground_method", "ransac");
+    declareStartupParameter<double>("ground_distance_threshold", 0.03);
+    declareStartupParameter<int>("ground_max_iterations", 100);
+    declareStartupParameter<double>("ground_angle_tol_deg", 10.0);
+    declareStartupParameter<double>("ground_min_inlier_ratio", 0.15);
+    declareStartupParameter<int>("random_seed", 42);
 
-    declare_parameter<std::string>("cluster_method", "hand");
-    declare_parameter<double>("cluster_tolerance", 0.15);
-    declare_parameter<int>("cluster_min_points", 15);
-    declare_parameter<int>("cluster_max_points", 5000);
+    declareStartupParameter<std::string>("cluster_method", "hand");
+    declareStartupParameter<double>("cluster_tolerance", 0.15);
+    declareStartupParameter<int>("cluster_min_points", 15);
+    declareStartupParameter<int>("cluster_max_points", 5000);
 
-    declare_parameter<int>("max_obstacles", 64);
-    declare_parameter<double>("min_confidence", 0.3);
-    declare_parameter<bool>("publish_debug_clouds", true);
-    declare_parameter<bool>("publish_markers", true);
+    declareStartupParameter<int>("max_obstacles", 64);
+    declareStartupParameter<double>("min_confidence", 0.3);
+    declareStartupParameter<bool>("publish_debug_clouds", true);
+    declareStartupParameter<bool>("publish_markers", true);
 
-    declare_parameter<int>("thread_count", 1);
-    declare_parameter<double>("log_stats_period_s", 1.0);
+    declareStartupParameter<int>("thread_count", 1);
+    declareStartupParameter<double>("log_stats_period_s", 1.0);
   }
 
   void loadConfig() {
+    if (get_parameter("input_mode").as_string() != "pointcloud") {
+      throw std::invalid_argument("input_mode must be pointcloud; depth mode is not implemented");
+    }
+    if (get_parameter("thread_count").as_int() != 1) {
+      throw std::invalid_argument("thread_count must be 1; parallel execution is not implemented");
+    }
     input_topic_ = get_parameter("input_topic").as_string();
     output_frame_ = get_parameter("output_frame").as_string();
+    if (input_topic_.empty() || output_frame_.empty()) {
+      throw std::invalid_argument("input_topic and output_frame must not be empty");
+    }
     tf_timeout_s_ = get_parameter("tf_timeout_s").as_double();
     publish_debug_clouds_ = get_parameter("publish_debug_clouds").as_bool();
     publish_markers_ = get_parameter("publish_markers").as_bool();
     log_stats_period_s_ = get_parameter("log_stats_period_s").as_double();
+    // rclcpp represents durations as signed int64 nanoseconds.
+    const double max_duration_s =
+        static_cast<double>(std::numeric_limits<int64_t>::max()) / 1e9;
+    if (!std::isfinite(tf_timeout_s_) || tf_timeout_s_ < 0.0 ||
+        tf_timeout_s_ >= max_duration_s) {
+      throw std::invalid_argument("tf_timeout_s must be finite, >= 0 and fit in a ROS duration");
+    }
+    if (!std::isfinite(log_stats_period_s_) || log_stats_period_s_ <= 0.0) {
+      throw std::invalid_argument("log_stats_period_s must be finite and > 0");
+    }
 
-    config_.voxel_leaf_size = static_cast<float>(get_parameter("voxel_leaf_size").as_double());
+    config_.voxel_leaf_size = floatParameter("voxel_leaf_size");
     const auto rmin = get_parameter("roi_min").as_double_array();
     const auto rmax = get_parameter("roi_max").as_double_array();
-    config_.roi_min = Eigen::Vector3f(static_cast<float>(rmin[0]), static_cast<float>(rmin[1]),
-                                      static_cast<float>(rmin[2]));
-    config_.roi_max = Eigen::Vector3f(static_cast<float>(rmax[0]), static_cast<float>(rmax[1]),
-                                      static_cast<float>(rmax[2]));
+    if (rmin.size() != 3 || rmax.size() != 3) {
+      throw std::invalid_argument("roi_min and roi_max must each contain exactly 3 coordinates");
+    }
+    for (int axis = 0; axis < 3; ++axis) {
+      config_.roi_min[axis] = checkedFloat(rmin[axis], "roi_min");
+      config_.roi_max[axis] = checkedFloat(rmax[axis], "roi_max");
+    }
 
     config_.ground_method = get_parameter("ground_method").as_string();
-    config_.ground_distance_threshold =
-        static_cast<float>(get_parameter("ground_distance_threshold").as_double());
-    config_.ground_max_iterations = get_parameter("ground_max_iterations").as_int();
-    config_.ground_angle_tol_deg =
-        static_cast<float>(get_parameter("ground_angle_tol_deg").as_double());
-    config_.ground_min_inlier_ratio =
-        static_cast<float>(get_parameter("ground_min_inlier_ratio").as_double());
-    config_.random_seed = static_cast<uint32_t>(get_parameter("random_seed").as_int());
+    config_.ground_distance_threshold = floatParameter("ground_distance_threshold");
+    config_.ground_max_iterations = integerParameter<int>("ground_max_iterations");
+    config_.ground_angle_tol_deg = floatParameter("ground_angle_tol_deg");
+    config_.ground_min_inlier_ratio = floatParameter("ground_min_inlier_ratio");
+    config_.random_seed = integerParameter<uint32_t>("random_seed");
 
     config_.cluster_method = get_parameter("cluster_method").as_string();
-    config_.cluster_tolerance = static_cast<float>(get_parameter("cluster_tolerance").as_double());
-    config_.cluster_min_points = static_cast<int>(get_parameter("cluster_min_points").as_int());
-    config_.cluster_max_points = static_cast<int>(get_parameter("cluster_max_points").as_int());
+    config_.cluster_tolerance = floatParameter("cluster_tolerance");
+    config_.cluster_min_points = integerParameter<int>("cluster_min_points");
+    config_.cluster_max_points = integerParameter<int>("cluster_max_points");
 
-    config_.max_obstacles = static_cast<int>(get_parameter("max_obstacles").as_int());
-    config_.min_confidence = static_cast<float>(get_parameter("min_confidence").as_double());
+    config_.max_obstacles = integerParameter<int>("max_obstacles");
+    config_.min_confidence = floatParameter("min_confidence");
+    validatePipelineConfig(config_);
   }
 
   // ─────────────────────────── 回调 ───────────────────────────
@@ -230,7 +290,10 @@ class ObstaclePerceptionNode : public rclcpp::Node {
       box.id = static_cast<int>(o.id);
       box.type = visualization_msgs::msg::Marker::CUBE;
       box.action = visualization_msgs::msg::Marker::ADD;
-      box.pose.position = o.centroid;
+      // A point-density-weighted centroid need not be the center of its AABB.
+      box.pose.position.x = (o.min_pt.x + o.max_pt.x) * 0.5;
+      box.pose.position.y = (o.min_pt.y + o.max_pt.y) * 0.5;
+      box.pose.position.z = (o.min_pt.z + o.max_pt.z) * 0.5;
       box.pose.orientation.w = 1.0;
       // 尺寸过小的包围盒给个下限，保证远处障碍在 rviz 里仍可见
       box.scale.x = std::max(0.05, o.dimensions.x);
@@ -303,12 +366,17 @@ class ObstaclePerceptionNode : public rclcpp::Node {
 }  // namespace obstacle_perception
 
 int main(int argc, char** argv) {
-  rclcpp::init(argc, argv);
-
-  auto node = std::make_shared<obstacle_perception::ObstaclePerceptionNode>();
-
-  // TODO(W9 强化)：thread_count > 1 时改用 MultiThreadedExecutor + CallbackGroup
-  rclcpp::spin(node);
-  rclcpp::shutdown();
-  return 0;
+  try {
+    rclcpp::init(argc, argv);
+    auto node = std::make_shared<obstacle_perception::ObstaclePerceptionNode>();
+    rclcpp::spin(node);
+    rclcpp::shutdown();
+    return 0;
+  } catch (const std::exception& error) {
+    RCLCPP_FATAL(rclcpp::get_logger("obstacle_perception"), "%s", error.what());
+    if (rclcpp::ok()) {
+      rclcpp::shutdown();
+    }
+    return 1;
+  }
 }

@@ -86,13 +86,13 @@ struct StageTiming {
   double ground_ms{0.0};
   double cluster_ms{0.0};
   double features_ms{0.0};
-  double total_ms{0.0};
+  double total_ms{0.0};  // pipeline 墙钟耗时（含拆云）；节点另加 tf，不含 ROS 转换/发布
 };
 
 // ---------- 配置（由 ROS2 参数填充，算法层不感知 ROS）----------
 struct PipelineConfig {
   // 滤波
-  float voxel_leaf_size{0.05F};            // <=0 表示不降采样
+  float voxel_leaf_size{0.05F};            // 0 表示不降采样，负值非法
   Eigen::Vector3f roi_min{-2.0F, -1.5F, -0.30F};
   Eigen::Vector3f roi_max{6.0F, 1.5F, 2.00F};
 

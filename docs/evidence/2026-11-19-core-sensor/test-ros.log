@@ -1,0 +1,75 @@
+Internal ctest changing into directory: /home/xiaoyuan/projects/navsense-validation-20261119/build/ros/obstacle_perception
+Test project /home/xiaoyuan/projects/navsense-validation-20261119/build/ros/obstacle_perception
+      Start  1: test_core_benchmark_cli
+ 1/33 Test  #1: test_core_benchmark_cli ..........   Passed   11.37 sec
+      Start  2: test_slam_map_store
+ 2/33 Test  #2: test_slam_map_store ..............   Passed    0.44 sec
+      Start  3: test_manual_drive_watchdog
+ 3/33 Test  #3: test_manual_drive_watchdog .......   Passed    0.39 sec
+      Start  4: test_nav2_navigation
+ 4/33 Test  #4: test_nav2_navigation .............   Passed    0.28 sec
+      Start  5: test_patrol_route
+ 5/33 Test  #5: test_patrol_route ................   Passed    0.32 sec
+      Start  6: test_system_coordinator
+ 6/33 Test  #6: test_system_coordinator ..........   Passed    0.63 sec
+      Start  7: test_ros_observations
+ 7/33 Test  #7: test_ros_observations ............   Passed    1.10 sec
+      Start  8: test_simulation_scene
+ 8/33 Test  #8: test_simulation_scene ............   Passed    0.58 sec
+      Start  9: test_system_supervisor
+ 9/33 Test  #9: test_system_supervisor ...........   Passed    1.03 sec
+      Start 10: test_runtime_journal
+10/33 Test #10: test_runtime_journal .............   Passed    0.49 sec
+      Start 11: test_workbench_ros_diagnostics
+11/33 Test #11: test_workbench_ros_diagnostics ...   Passed    0.39 sec
+      Start 12: test_workbench_diagnostics
+12/33 Test #12: test_workbench_diagnostics .......   Passed    1.06 sec
+      Start 13: test_slam_simulation_launch
+13/33 Test #13: test_slam_simulation_launch ......   Passed    0.40 sec
+      Start 14: test_mapping_session
+14/33 Test #14: test_mapping_session .............   Passed    3.86 sec
+      Start 15: test_synthetic_replay
+15/33 Test #15: test_synthetic_replay ............   Passed    1.85 sec
+      Start 16: test_change_detection
+16/33 Test #16: test_change_detection ............   Passed    0.30 sec
+      Start 17: test_change_replay_session
+17/33 Test #17: test_change_replay_session .......   Passed    0.41 sec
+      Start 18: test_detection_metrics
+18/33 Test #18: test_detection_metrics ...........   Passed    0.54 sec
+      Start 19: test_depth_visibility
+19/33 Test #19: test_depth_visibility ............   Passed    0.36 sec
+      Start 20: test_evaluate_changes
+20/33 Test #20: test_evaluate_changes ............   Passed    0.50 sec
+      Start 21: test_compare_baselines
+21/33 Test #21: test_compare_baselines ...........   Passed    0.41 sec
+      Start 22: test_review_task
+22/33 Test #22: test_review_task .................   Passed    0.39 sec
+      Start 23: test_mission_controller
+23/33 Test #23: test_mission_controller ..........   Passed    0.35 sec
+      Start 24: test_mission_runtime
+24/33 Test #24: test_mission_runtime .............   Passed    0.34 sec
+      Start 25: test_rgbd_observations
+25/33 Test #25: test_rgbd_observations ...........   Passed    0.39 sec
+      Start 26: test_rgbd_sync
+26/33 Test #26: test_rgbd_sync ...................   Passed    0.42 sec
+      Start 27: test_reference_store
+27/33 Test #27: test_reference_store .............   Passed    0.44 sec
+      Start 28: test_ground_segmentation
+28/33 Test #28: test_ground_segmentation .........   Passed    0.57 sec
+      Start 29: test_cluster
+29/33 Test #29: test_cluster .....................   Passed    0.45 sec
+      Start 30: test_pipeline
+30/33 Test #30: test_pipeline ....................   Passed    1.97 sec
+      Start 31: test_pipeline_config
+31/33 Test #31: test_pipeline_config .............   Passed    0.43 sec
+      Start 32: test_features
+32/33 Test #32: test_features ....................   Passed    0.56 sec
+      Start 33: test_stats
+33/33 Test #33: test_stats .......................   Passed    0.80 sec
+
+100% tests passed, 0 tests failed out of 33
+
+Label Time Summary:
+gtest    =   4.78 sec*proc (6 tests)
+
+Total Test time (real) =  33.93 sec

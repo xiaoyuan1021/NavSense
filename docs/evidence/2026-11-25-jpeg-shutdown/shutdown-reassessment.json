@@ -1,0 +1,76 @@
+{
+  "graceful_shutdown": false,
+  "accepted": false,
+  "original_report_preserved": true,
+  "evidence": {
+    "log": "docs\\evidence\\2026-11-25-jpeg-shutdown\\sensor-audit-leader-20261125\\simulation.log",
+    "ok": false,
+    "issues": [
+      {
+        "kind": "internal_escalation",
+        "line": 384,
+        "text": "[ERROR] [bt_navigator-11]: process[bt_navigator-11] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'"
+      },
+      {
+        "kind": "internal_escalation",
+        "line": 386,
+        "text": "[ERROR] [planner_server-9]: process[planner_server-9] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'"
+      },
+      {
+        "kind": "internal_escalation",
+        "line": 387,
+        "text": "[INFO] [bt_navigator-11]: sending signal 'SIGTERM' to process[bt_navigator-11]"
+      },
+      {
+        "kind": "child_exit",
+        "child": "bt_navigator-11",
+        "returncode": -15,
+        "line": 388,
+        "text": "[ERROR] [bt_navigator-11]: process has died [pid 45575, exit code -15, cmd '/opt/ros/humble/lib/nav2_bt_navigator/bt_navigator --ros-args --log-level info --ros-args -r __node:=bt_navigator -p bond_timeout:=15.0 --params-file /tmp/launch_params_3x7zbd9t -r /tf:=tf -r /tf_static:=tf_static']."
+      },
+      {
+        "kind": "internal_escalation",
+        "line": 389,
+        "text": "[ERROR] [gzserver-1]: process[gzserver-1] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'"
+      },
+      {
+        "kind": "internal_escalation",
+        "line": 390,
+        "text": "[INFO] [gzserver-1]: sending signal 'SIGTERM' to process[gzserver-1]"
+      }
+    ],
+    "started_children": [
+      "amcl-5",
+      "behavior_server-10",
+      "bt_navigator-11",
+      "controller_server-7",
+      "gzserver-1",
+      "lifecycle_manager-14",
+      "lifecycle_manager-6",
+      "map_server-4",
+      "obstacle_perception_node-15",
+      "planner_server-9",
+      "robot_state_publisher-3",
+      "smoother_server-8",
+      "spawn_entity.py-2",
+      "velocity_smoother-13",
+      "waypoint_follower-12"
+    ],
+    "clean_children": [
+      "amcl-5",
+      "behavior_server-10",
+      "controller_server-7",
+      "gzserver-1",
+      "lifecycle_manager-14",
+      "lifecycle_manager-6",
+      "map_server-4",
+      "obstacle_perception_node-15",
+      "planner_server-9",
+      "robot_state_publisher-3",
+      "smoother_server-8",
+      "spawn_entity.py-2",
+      "velocity_smoother-13",
+      "waypoint_follower-12"
+    ]
+  }
+}

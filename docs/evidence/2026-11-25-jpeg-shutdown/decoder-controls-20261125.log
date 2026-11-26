@@ -1,0 +1,7 @@
+错误：来自组件 /GstPipeline:pipeline0/GstJpegDec:jpegdec0：No valid frames decoded before end of stream
+额外的调试信息：
+../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found
+错误: 管道不需要 preroll.
+DIRECT_BGR_EXIT=1
+I420_THEN_BGR_EXIT=0

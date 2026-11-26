@@ -85,6 +85,16 @@ class ProcessGroup:
             except ProcessLookupError:
                 pass
 
+    def send_leader(self, signum):
+        """Notify our direct child; a ROS launch leader forwards SIGINT itself."""
+        if self.poll() is not None:
+            return False
+        try:
+            self.process.send_signal(signum)
+        except ProcessLookupError:
+            return False
+        return True
+
 
 class Supervisor:
     def __init__(self, workspace, log_directory, *, gui_grace_seconds=20,
@@ -138,17 +148,25 @@ class Supervisor:
             self.sleep(min(.1, max(0, deadline-self.clock())))
         return True
 
-    def _stop_group(self, group, first_signal=signal.SIGINT):
+    def _stop_group(self, group, first_signal=signal.SIGINT, *, leader_first=False):
         if group is None or not group.running():
             return
         signals = (first_signal,) + (() if first_signal == signal.SIGTERM else (signal.SIGTERM,))
         for signum in signals + (signal.SIGKILL,):
             if not group.running():
                 return
-            self.log(f'停止 {group.name}：{signal.Signals(signum).name}')
+            leader_only = leader_first and signum == signal.SIGINT
+            target = '启动进程' if leader_only else '进程组'
+            self.log(f'停止 {group.name}：{signal.Signals(signum).name} → {target}')
             if signum == signal.SIGKILL:
                 self.escalations.append(group.name)
-            group.send(signum)
+            if leader_only:
+                # killpg(SIGINT) would hit launch and its children, then launch
+                # would send each child a second SIGINT during its cleanup.
+                if not group.send_leader(signum):
+                    continue  # The leader is gone; clean remaining orphans now.
+            else:
+                group.send(signum)
             if self._wait(group, self.stop_grace):
                 return
         # SIGKILL can still wait on an uninterruptible kernel operation. Keep
@@ -166,7 +184,7 @@ class Supervisor:
             if not self._wait(self.gui, self.gui_grace):
                 self.gui_wait_expired = True
                 self.log('界面取消/退出未确认；先停止仿真，随后才能强制关闭界面。')
-        self._stop_group(self.simulation)
+        self._stop_group(self.simulation, leader_first=True)
         # Strict ordering: _stop_group returns only after the entire simulator
         # group has no live members, including orphaned Gazebo/Nav2 children.
         if self.gui is not None and self.gui.running():

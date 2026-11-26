@@ -1,0 +1,15 @@
+[ 10%] Building CXX object CMakeFiles/depth_debug_core.dir/src/depth_colorizer.cpp.o
+[ 20%] Linking CXX static library libdepth_debug_core.a
+[ 20%] Built target depth_debug_core
+[ 30%] Building CXX object CMakeFiles/depth_debug_gstreamer.dir/src/gstreamer_jpeg_encoder.cpp.o
+[ 40%] Building CXX object CMakeFiles/test_depth_colorizer.dir/test/test_depth_colorizer.cpp.o
+[ 50%] Linking CXX static library libdepth_debug_gstreamer.a
+[ 50%] Built target depth_debug_gstreamer
+[ 60%] Building CXX object CMakeFiles/test_latest_frame_buffer.dir/test/test_latest_frame_buffer.cpp.o
+[ 70%] Linking CXX executable test_depth_colorizer
+[ 70%] Built target test_depth_colorizer
+[ 80%] Building CXX object CMakeFiles/test_gstreamer_jpeg_encoder.dir/test/test_gstreamer_jpeg_encoder.cpp.o
+[ 90%] Linking CXX executable test_latest_frame_buffer
+[ 90%] Built target test_latest_frame_buffer
+[100%] Linking CXX executable test_gstreamer_jpeg_encoder
+[100%] Built target test_gstreamer_jpeg_encoder

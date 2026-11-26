@@ -4,17 +4,23 @@
 
 #include <cmath>
 #include <sstream>
+#include <stdexcept>
 
 namespace obstacle_perception {
 
-StageStats::StageStats(double alpha) : alpha_(alpha) {}
+StageStats::StageStats(double alpha) : alpha_(alpha) {
+  if (!std::isfinite(alpha) || alpha <= 0.0 || alpha > 1.0) {
+    throw std::invalid_argument("stats alpha must be finite and in (0, 1]");
+  }
+}
 
 void StageStats::update(const StageTiming& timing, const PipelineResult& result) {
   ++frame_count_;
   total_ms_sum_ += timing.total_ms;
 
   // EWMA：smoothed = alpha * new + (1 - alpha) * smoothed
-  const double a = alpha_;
+  // 首帧直接初始化，避免以零作历史值导致初始耗时低估。
+  const double a = frame_count_ == 1 ? 1.0 : alpha_;
   smoothed_.tf_ms = a * timing.tf_ms + (1.0 - a) * smoothed_.tf_ms;
   smoothed_.filter_ms = a * timing.filter_ms + (1.0 - a) * smoothed_.filter_ms;
   smoothed_.ground_ms = a * timing.ground_ms + (1.0 - a) * smoothed_.ground_ms;
@@ -48,7 +54,7 @@ std::string StageStats::summary() const {
       << " | cluster " << smoothed_.cluster_ms
       << " | feat " << smoothed_.features_ms
       << " | total " << smoothed_.total_ms << " ms"
-      << " (fps " << averageFps() << ")";
+      << " (compute_fps " << averageFps() << ")";
   return oss.str();
 }
 

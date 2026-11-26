@@ -20,6 +20,28 @@ Cloud::ConstPtr aliasCloud(const Cloud& cloud) {
   return Cloud::ConstPtr(&cloud, [](const Cloud*) {});
 }
 
+bool finitePoint(const PointT& point) {
+  return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
+}
+
+// Treat the subset as a set of original cloud indices, regardless of is_dense.
+pcl::IndicesPtr finiteUniqueIndices(const Cloud& cloud, const std::vector<int>& indices) {
+  pcl::IndicesPtr selected(new std::vector<int>);
+  selected->reserve(indices.size());
+  std::vector<char> seen(cloud.size(), 0);
+  for (int index : indices) {
+    if (index < 0 || static_cast<std::size_t>(index) >= cloud.size()) {
+      continue;
+    }
+    const auto position = static_cast<std::size_t>(index);
+    if (!seen[position] && finitePoint(cloud[position])) {
+      seen[position] = 1;
+      selected->push_back(index);
+    }
+  }
+  return selected;
+}
+
 void computeBboxAndCentroid(const Cloud& cloud,
                             const std::vector<int>& indices,
                             Cluster& cluster) {
@@ -72,29 +94,29 @@ ClusterResult ClusterExtractor::extractHand(const Cloud& cloud,
                                             const std::vector<int>& indices) const {
   ClusterResult result;
   const auto t0 = std::chrono::steady_clock::now();
+  const auto selected = finiteUniqueIndices(cloud, indices);
+  if (selected->empty()) {
+    result.elapsed_ms = elapsedMs(t0);
+    return result;
+  }
 
   // 成员标记：只在 indices 集合内的点参与聚类
   std::vector<char> in_set(cloud.size(), 0);
-  for (int idx : indices) {
-    if (idx >= 0 && static_cast<std::size_t>(idx) < cloud.size()) {
-      in_set[static_cast<std::size_t>(idx)] = 1;
-    }
+  for (int idx : *selected) {
+    in_set[static_cast<std::size_t>(idx)] = 1;
   }
 
-  // KD-Tree 在整个 cloud 上只建一次（效率红线，见 SPEC §5.2）
+  // 只为有效子集建一次树；查询结果仍是原 cloud 下标。
   pcl::search::KdTree<PointT>::Ptr tree;
   if (params_.use_kdtree) {
     tree.reset(new pcl::search::KdTree<PointT>);
-    tree->setInputCloud(aliasCloud(cloud));
+    tree->setInputCloud(aliasCloud(cloud), selected);
   }
 
   std::vector<char> visited(cloud.size(), 0);
   std::vector<std::vector<int>> raw_clusters;
 
-  for (int seed : indices) {
-    if (seed < 0 || static_cast<std::size_t>(seed) >= cloud.size()) {
-      continue;
-    }
+  for (int seed : *selected) {
     if (visited[static_cast<std::size_t>(seed)]) {
       continue;
     }
@@ -124,9 +146,8 @@ ClusterResult ClusterExtractor::extractHand(const Cloud& cloud,
       } else {
         // 暴力搜索（仅用于 KD-Tree vs 暴力 的对比实验）
         const float tol2 = params_.tolerance * params_.tolerance;
-        for (int idx : indices) {
-          if (idx < 0 || static_cast<std::size_t>(idx) >= cloud.size() ||
-              visited[static_cast<std::size_t>(idx)]) {
+        for (int idx : *selected) {
+          if (visited[static_cast<std::size_t>(idx)]) {
             continue;
           }
           const float dx = cloud[idx].x - cloud[p].x;
@@ -161,17 +182,19 @@ std::vector<int> ClusterExtractor::regionQuery(const Cloud& cloud,
                                                int query_index) const {
   std::vector<int> out;
   if (query_index < 0 ||
-      static_cast<std::size_t>(query_index) >= cloud.size()) {
+      static_cast<std::size_t>(query_index) >= cloud.size() ||
+      !finitePoint(cloud[static_cast<std::size_t>(query_index)])) {
+    return out;
+  }
+  const auto selected = finiteUniqueIndices(cloud, indices);
+  if (selected->empty()) {
     return out;
   }
 
   if (!params_.use_kdtree) {
     // 暴力 O(n)
     const float tol2 = params_.tolerance * params_.tolerance;
-    for (int idx : indices) {
-      if (idx < 0 || static_cast<std::size_t>(idx) >= cloud.size()) {
-        continue;
-      }
+    for (int idx : *selected) {
       const float dx = cloud[idx].x - cloud[query_index].x;
       const float dy = cloud[idx].y - cloud[query_index].y;
       const float dz = cloud[idx].z - cloud[query_index].z;
@@ -183,23 +206,12 @@ std::vector<int> ClusterExtractor::regionQuery(const Cloud& cloud,
   }
 
   // KD-Tree 半径搜索（单次查询接口；BFS 主路径在 extractHand 里复用同一棵树）
-  std::vector<char> in_set(cloud.size(), 0);
-  for (int idx : indices) {
-    if (idx >= 0 && static_cast<std::size_t>(idx) < cloud.size()) {
-      in_set[static_cast<std::size_t>(idx)] = 1;
-    }
-  }
-
   pcl::search::KdTree<PointT> tree;
-  tree.setInputCloud(aliasCloud(cloud));
+  tree.setInputCloud(aliasCloud(cloud), selected);
   std::vector<int> nn_idx;
   std::vector<float> nn_dist;
   if (tree.radiusSearch(cloud[query_index], params_.tolerance, nn_idx, nn_dist) > 0) {
-    for (int nb : nn_idx) {
-      if (in_set[static_cast<std::size_t>(nb)]) {
-        out.push_back(nb);
-      }
-    }
+    out = std::move(nn_idx);
   }
   return out;
 }
@@ -208,16 +220,14 @@ ClusterResult ClusterExtractor::extractPcl(const Cloud& cloud,
                                            const std::vector<int>& indices) const {
   ClusterResult result;
   const auto t0 = std::chrono::steady_clock::now();
+  const auto selected = finiteUniqueIndices(cloud, indices);
 
   // 构造子点云 + 下标映射（子点云下标 → 原 cloud 下标）
   Cloud::Ptr sub(new Cloud);
-  sub->reserve(indices.size());
+  sub->reserve(selected->size());
   std::vector<int> map_sub_to_orig;
-  map_sub_to_orig.reserve(indices.size());
-  for (int idx : indices) {
-    if (idx < 0 || static_cast<std::size_t>(idx) >= cloud.size()) {
-      continue;
-    }
+  map_sub_to_orig.reserve(selected->size());
+  for (int idx : *selected) {
     sub->push_back(cloud[idx]);
     map_sub_to_orig.push_back(idx);
   }

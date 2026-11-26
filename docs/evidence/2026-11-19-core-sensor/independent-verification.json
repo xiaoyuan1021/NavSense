@@ -1,0 +1,30 @@
+{
+  "benchmark_statistic_checks": [
+    {
+      "report": "core-baseline",
+      "implementation": "hand",
+      "samples": 30,
+      "statistics_match_csv": true
+    },
+    {
+      "report": "core-baseline",
+      "implementation": "pcl",
+      "samples": 30,
+      "statistics_match_csv": true
+    },
+    {
+      "report": "before-cluster-fix",
+      "implementation": "hand",
+      "samples": 30,
+      "statistics_match_csv": true
+    },
+    {
+      "report": "before-cluster-fix",
+      "implementation": "pcl",
+      "samples": 30,
+      "statistics_match_csv": true
+    }
+  ],
+  "sensor_probe_ok": true,
+  "note": "Sensor data acceptance and process shutdown acceptance are separate; see lifecycle.json."
+}

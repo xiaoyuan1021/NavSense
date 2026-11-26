@@ -1,0 +1,30 @@
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = Clustering.DuplicateIndicesDoNotInflateClusterSize
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Clustering
+[ RUN      ] Clustering.DuplicateIndicesDoNotInflateClusterSize
+/home/xiaoyuan/projects/navsense-validation-20261119/src/obstacle_perception/test/test_cluster.cpp:128: Failure
+Value of: obstacle_perception::ClusterExtractor(params) .extract(cloud, indices, method).clusters.empty()
+  Actual: false
+Expected: true
+Google Test trace:
+/home/xiaoyuan/projects/navsense-validation-20261119/src/obstacle_perception/test/test_cluster.cpp:127: pcl
+/home/xiaoyuan/projects/navsense-validation-20261119/src/obstacle_perception/test/test_cluster.cpp:138: Failure
+Expected equality of these values:
+  result.clusters.size()
+    Which is: 0
+  1U
+    Which is: 1
+Google Test trace:
+/home/xiaoyuan/projects/navsense-validation-20261119/src/obstacle_perception/test/test_cluster.cpp:135: pcl
+[  FAILED  ] Clustering.DuplicateIndicesDoNotInflateClusterSize (21 ms)
+[----------] 1 test from Clustering (21 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (21 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] Clustering.DuplicateIndicesDoNotInflateClusterSize
+
+ 1 FAILED TEST

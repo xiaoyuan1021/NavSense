@@ -1,0 +1,112 @@
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors
+0:00:00.024098024 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<bgr_input> caps: (NULL)
+0:00:00.024440454 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<bgr_input> caps: (NULL)
+0:00:00.024768786 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<bgr_input> caps: (NULL)
+0:00:00.025066424 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<bgr_input> caps: (NULL)
+0:00:00.025391357 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1845:gst_app_src_set_caps:<bgr_input> setting caps to video/x-raw, format=(string)BGR, width=(int)160, height=(int)120, interlace-mode=(string)progressive, pixel-aspect-ratio=(fraction)1/1, colorimetry=(string)sRGB, framerate=(fraction)0/1
+0:00:00.025454044 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:2013:gst_app_src_set_stream_type:<bgr_input> setting stream_type of 0
+0:00:00.025498135 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:2065:gst_app_src_set_max_bytes:<bgr_input> setting max-bytes to 4194304
+0:00:00.025646804 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:2150:gst_app_src_set_max_buffers:<bgr_input> setting max-buffers to 1
+0:00:00.026145102 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1072:gst_app_src_start:<bgr_input> starting
+0:00:00.027093206 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:2671:gst_app_src_push_internal:<bgr_input> queueing buffer 0x5ed88c7bc120
+0:00:00.027141996 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1547:gst_app_src_update_queued_push:<bgr_input> Currently queued: 57600 bytes, 1 buffers, 0:00:00.000000000
+0:00:00.028633188 45409 0x5ed88c651b60 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<bgr_input> caps: (NULL)
+0:00:00.029194872 45409 0x5ed88c651b60 DEBUG                 appsrc gstappsrc.c:1443:gst_app_src_update_queued_pop:<bgr_input> Currently queued: 0 bytes, 0 buffers, 0:00:00.000000000
+0:00:00.030693162 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:2150:gst_app_src_set_max_buffers:<jpeg_in> setting max-buffers to 1
+0:00:00.030833633 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:728:gst_video_decoder_init:<GstVideoDecoder@0x5ed88c7b5650> gst_video_decoder_init
+0:00:00.030905318 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2323:gst_video_decoder_reset:<GstVideoDecoder@0x5ed88c7b5650> reset full 1
+0:00:00.030952909 45409 0x5ed88c773840 DEBUG                jpegdec gstjpegdec.c:258:gst_jpeg_dec_init: initializing
+0:00:00.031135471 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<jpeg_in> caps: (NULL)
+0:00:00.031177662 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2177:gst_video_decoder_sink_query:<jpegdec0> received query 43523, caps
+0:00:00.031228952 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<jpeg_in> caps: (NULL)
+0:00:00.031268843 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2177:gst_video_decoder_sink_query:<jpegdec0> received query 43523, caps
+0:00:00.031320233 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2026:gst_video_decoder_src_query:<jpegdec0> received query 43523, caps
+0:00:00.031491198 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2026:gst_video_decoder_src_query:<jpegdec0> received query 43523, caps
+0:00:00.032809525 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2026:gst_video_decoder_src_query:<jpegdec0> received query 43523, caps
+0:00:00.033008084 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2026:gst_video_decoder_src_query:<jpegdec0> received query 43523, caps
+0:00:00.033142756 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2026:gst_video_decoder_src_query:<jpegdec0> received query 43523, caps
+0:00:00.033308422 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1845:gst_app_src_set_caps:<jpeg_in> setting caps to image/jpeg
+0:00:00.034458685 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2323:gst_video_decoder_reset:<jpegdec0> reset full 1
+0:00:00.034695936 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1072:gst_app_src_start:<jpeg_in> starting
+0:00:00.035211129 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:2671:gst_app_src_push_internal:<jpeg_in> queueing buffer 0x5ed88c7bcb40
+0:00:00.035254320 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1547:gst_app_src_update_queued_push:<jpeg_in> Currently queued: 1868 bytes, 1 buffers, 0:00:00.000000000
+0:00:00.035290813 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:2915:gst_app_src_end_of_stream:<jpeg_in> sending EOS
+0:00:00.035310909 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1686:gst_video_decoder_sink_event:<jpegdec0> received event 10254, stream-start
+0:00:00.035384694 45409 0x5ed88c7b7920 FIXME           videodecoder gstvideodecoder.c:1193:gst_video_decoder_drain_out:<jpegdec0> Sub-class should implement drain()
+0:00:00.035421486 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1358:gst_video_decoder_sink_event_default:<jpegdec0> received STREAM_START. Clearing taglist
+0:00:00.035458678 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1116:gst_video_decoder_push_event:<jpegdec0> pushing event stream-start
+0:00:00.035601649 45409 0x5ed88c7b7920 DEBUG                 appsrc gstappsrc.c:853:gst_app_src_internal_get_caps:<jpeg_in> caps: (NULL)
+0:00:00.035707826 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:2177:gst_video_decoder_sink_query:<jpegdec0> received query 35846, allocation
+0:00:00.035773413 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:2177:gst_video_decoder_sink_query:<jpegdec0> received query 40963, accept-caps
+0:00:00.035825502 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1686:gst_video_decoder_sink_event:<jpegdec0> received event 12814, caps
+0:00:00.035873992 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:879:gst_video_decoder_setcaps:<jpegdec0> setcaps image/jpeg
+0:00:00.035945077 45409 0x5ed88c7b7920 DEBUG                 appsrc gstappsrc.c:1443:gst_app_src_update_queued_pop:<jpeg_in> Currently queued: 0 bytes, 0 buffers, 0:00:00.000000000
+0:00:00.036016063 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1686:gst_video_decoder_sink_event:<jpegdec0> received event 17934, segment
+0:00:00.036061354 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1527:gst_video_decoder_sink_event_default:<jpegdec0> received TIME SEGMENT time segment start=0:00:00.000000000, offset=0:00:00.000000000, stop=99:99:99.999999999, rate=1.000000, applied_rate=1.000000, flags=0x00, time=0:00:00.000000000, base=0:00:00.000000000, position 0:00:00.000000000, duration 99:99:99.999999999
+0:00:00.036103845 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:2475:gst_video_decoder_chain_forward:<jpegdec0> Marking current_frame as sync point
+0:00:00.036148136 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:202:gst_jpeg_dec_init_source:<jpegdec0> init_source
+0:00:00.036219521 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1159:gst_jpeg_dec_prepare_decode:<jpegdec0> num_components=3
+0:00:00.036270810 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1160:gst_jpeg_dec_prepare_decode:<jpegdec0> jpeg_color_space=2
+0:00:00.036307803 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1168:gst_jpeg_dec_prepare_decode:<jpegdec0> r_h = 1, r_v = 1
+0:00:00.036353493 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1184:gst_jpeg_dec_prepare_decode:<jpegdec0> [0] h_samp_factor=1, v_samp_factor=1, cid=82
+0:00:00.036392585 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1184:gst_jpeg_dec_prepare_decode:<jpegdec0> [1] h_samp_factor=1, v_samp_factor=1, cid=71
+0:00:00.036432077 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1184:gst_jpeg_dec_prepare_decode:<jpegdec0> [2] h_samp_factor=1, v_samp_factor=1, cid=66
+0:00:00.036857589 45409 0x5ed88c7b7920 DEBUG                jpegdec gstjpegdec.c:1022:gst_jpeg_turbo_parse_ext_fmt_convert: Received caps from peer: video/x-raw, width=(int)[ 1, 2147483647 ], height=(int)[ 1, 2147483647 ], framerate=(fraction)[ 0/1, 2147483647/1 ], format=(string)BGR; video/x-raw, format=(string){ I420, RGB, BGR, RGBx, xRGB, BGRx, xBGR, GRAY8 }, width=(int)[ 1, 2147483647 ], height=(int)[ 1, 2147483647 ], framerate=(fraction)[ 0/1, 2147483647/1 ]
+0:00:00.036908379 45409 0x5ed88c7b7920 DEBUG                jpegdec gstjpegdec.c:1058:gst_jpeg_turbo_parse_ext_fmt_convert:<jpegdec0> format_convert=1
+0:00:00.036945671 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1208:gst_jpeg_dec_prepare_decode:<jpegdec0> starting decompress
+0:00:00.037226613 45409 0x5ed88c7b7920 DEBUG                jpegdec gstjpegdec.c:1022:gst_jpeg_turbo_parse_ext_fmt_convert: Received caps from peer: video/x-raw, width=(int)[ 1, 2147483647 ], height=(int)[ 1, 2147483647 ], framerate=(fraction)[ 0/1, 2147483647/1 ], format=(string)BGR; video/x-raw, format=(string){ I420, RGB, BGR, RGBx, xRGB, BGRx, xBGR, GRAY8 }, width=(int)[ 1, 2147483647 ], height=(int)[ 1, 2147483647 ], framerate=(fraction)[ 0/1, 2147483647/1 ]
+0:00:00.037267604 45409 0x5ed88c7b7920 DEBUG                jpegdec gstjpegdec.c:1058:gst_jpeg_turbo_parse_ext_fmt_convert:<jpegdec0> format_convert=1
+0:00:00.037307097 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4046:_set_interlaced_output_state:<jpegdec0> fmt:16, width:160, height:120, interlace-mode: progressive, reference:0x7a380800b540
+0:00:00.037346188 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:842:_new_output_state: reference par 1/1 fps 0/1
+0:00:00.037382581 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:863:_new_output_state: reference par 1/1 fps 0/1
+0:00:00.037423073 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4436:gst_video_decoder_negotiate_default:<jpegdec0> output_state par 1/1 fps 0/1
+0:00:00.037594237 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4471:gst_video_decoder_negotiate_default:<jpegdec0> setting caps video/x-raw, format=(string)BGR, width=(int)160, height=(int)120, interlace-mode=(string)progressive, multiview-mode=(string)mono, multiview-flags=(GstVideoMultiviewFlagsSet)0:ffffffff:/right-view-first/left-flipped/left-flopped/right-flipped/right-flopped/half-aspect/mixed-mono, pixel-aspect-ratio=(fraction)1/1, colorimetry=(string)0:1:0:0, framerate=(fraction)0/1
+0:00:00.037634529 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4503:gst_video_decoder_negotiate_default:<jpegdec0> decoder src pad has currently NULL caps
+0:00:00.037875479 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4338:gst_video_decoder_negotiate_pool:<jpegdec0> do query ALLOCATION
+0:00:00.037914571 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4341:gst_video_decoder_negotiate_pool:<jpegdec0> didn't get downstream ALLOCATION hints
+0:00:00.037958162 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4259:gst_video_decoder_decide_allocation_default:<jpegdec0> no pool, making new pool
+0:00:00.038241004 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4268:gst_video_decoder_decide_allocation_default:<jpegdec0> setting config GstBufferPoolConfig, caps=(GstCaps)"video/x-raw\,\ format\=\(string\)BGR\,\ width\=\(int\)160\,\ height\=\(int\)120\,\ interlace-mode\=\(string\)progressive\,\ multiview-mode\=\(string\)mono\,\ multiview-flags\=\(GstVideoMultiviewFlagsSet\)0:ffffffff:/right-view-first/left-flipped/left-flopped/right-flipped/right-flopped/half-aspect/mixed-mono\,\ pixel-aspect-ratio\=\(fraction\)1/1\,\ colorimetry\=\(string\)0:1:0:0\,\ framerate\=\(fraction\)0/1", size=(uint)57600, min-buffers=(uint)0, max-buffers=(uint)0, allocator=(GstAllocator)"NULL", params=(GstAllocationParams)NULL; in pool <videobufferpool0>
+0:00:00.038335084 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4347:gst_video_decoder_negotiate_pool:<jpegdec0> ALLOCATION (1) params: allocation query: 0x7a37fc002680, GstQueryAllocation, caps=(GstCaps)"video/x-raw\,\ format\=\(string\)BGR\,\ width\=\(int\)160\,\ height\=\(int\)120\,\ interlace-mode\=\(string\)progressive\,\ multiview-mode\=\(string\)mono\,\ multiview-flags\=\(GstVideoMultiviewFlagsSet\)0:ffffffff:/right-view-first/left-flipped/left-flopped/right-flipped/right-flopped/half-aspect/mixed-mono\,\ pixel-aspect-ratio\=\(fraction\)1/1\,\ colorimetry\=\(string\)0:1:0:0\,\ framerate\=\(fraction\)0/1", need-pool=(boolean)true, allocator=(GArray)NULL, pool=(GArray)NULL, meta=(GArray)NULL;
+0:00:00.038374876 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:4390:gst_video_decoder_negotiate_pool:<jpegdec0> activate pool <videobufferpool0>
+0:00:00.038414768 45409 0x5ed88c7b7920 DEBUG                jpegdec gstjpegdec.c:1141:gst_jpeg_dec_negotiate:<jpegdec0> max_v_samp_factor=1
+0:00:00.038451960 45409 0x5ed88c7b7920 DEBUG                jpegdec gstjpegdec.c:1142:gst_jpeg_dec_negotiate:<jpegdec0> max_h_samp_factor=1
+0:00:00.038700609 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:1442:gst_jpeg_dec_handle_frame:<jpegdec0> width 160, height 120, fields 1
+0:00:00.038741700 45409 0x5ed88c7b7920 DEBUG                jpegdec gstjpegdec.c:732:gst_jpeg_dec_decode_rgb:<jpegdec0> indirect decoding of RGB
+0:00:00.038834681 45409 0x5ed88c7b7920 LOG                  jpegdec gstjpegdec.c:666:gst_jpeg_dec_ensure_buffers:<jpegdec0> allocated temp memory, 160 bytes/row
+0:00:00.038878272 45409 0x5ed88c7b7920 WARN            videodecoder gstvideodecoder.c:4797:_gst_video_decoder_error:<jpegdec0> error: Failed to decode JPEG image
+0:00:00.038915164 45409 0x5ed88c7b7920 WARN            videodecoder gstvideodecoder.c:4799:_gst_video_decoder_error:<jpegdec0> error: Decode error #21: Improper call to JPEG library in state 205
+0:00:00.039002847 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:3038:gst_video_decoder_prepare_finish_frame:<jpegdec0> sync timestamp 0:00:00.000253948 diff -0:00:00.000253948
+0:00:00.039042038 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:3271:gst_video_decoder_drop_frame:<jpegdec0> dropping frame 0:00:00.000253948
+0:00:00.039095327 45409 0x5ed88c7b7920 DEBUG                 appsrc gstappsrc.c:1789:gst_app_src_create:<jpeg_in> we are EOS
+0:00:00.039150116 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1686:gst_video_decoder_sink_event:<jpegdec0> received event 28174, eos
+0:00:00.039188808 45409 0x5ed88c7b7920 WARN            videodecoder gstvideodecoder.c:1416:gst_video_decoder_sink_event_default:<jpegdec0> error: No valid frames decoded before end of stream
+0:00:00.039225301 45409 0x5ed88c7b7920 WARN            videodecoder gstvideodecoder.c:1416:gst_video_decoder_sink_event_default:<jpegdec0> error: no valid frames found
+0:00:00.039300785 45409 0x5ed88c7b7920 DEBUG           videodecoder gstvideodecoder.c:1116:gst_video_decoder_push_event:<jpegdec0> pushing event eos
+0:00:00.040787078 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2323:gst_video_decoder_reset:<jpegdec0> reset full 1
+0:00:00.040862063 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:2390:gst_video_decoder_reset:<jpegdec0> deactivate pool <videobufferpool0>
+0:00:00.041102113 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1042:gst_app_src_unlock:<jpeg_in> unlock start
+0:00:00.041450841 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1057:gst_app_src_unlock_stop:<jpeg_in> unlock stop
+0:00:00.041735182 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1095:gst_app_src_stop:<jpeg_in> stopping
+0:00:00.042217883 45409 0x5ed88c773840 DEBUG           videodecoder gstvideodecoder.c:941:gst_video_decoder_finalize:<jpegdec0> finalize
+0:00:00.042927036 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1042:gst_app_src_unlock:<bgr_input> unlock start
+0:00:00.043085304 45409 0x5ed88c651b60 DEBUG                 appsrc gstappsrc.c:1783:gst_app_src_create:<bgr_input> we are flushing
+0:00:00.043328353 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1057:gst_app_src_unlock_stop:<bgr_input> unlock stop
+0:00:00.043792857 45409 0x5ed88c773840 DEBUG                 appsrc gstappsrc.c:1095:gst_app_src_stop:<bgr_input> stopping
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors (45 ms)
+[----------] 1 test from GstreamerJpegEncoder (45 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (45 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors
+
+ 1 FAILED TEST

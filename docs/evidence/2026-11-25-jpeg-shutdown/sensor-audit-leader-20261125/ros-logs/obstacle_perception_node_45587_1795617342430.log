@@ -1,0 +1,4 @@
+[INFO] [1795617343.303028831] [obstacle_perception]: obstacle_perception started. input=/camera/depth/points target_frame=base_link
+[INFO] [1795617355.441364796] [obstacle_perception]: [stats] pts_in=19200 after_filter=1384 ground=712 clusters=7 | tf 0.2 | filter 4.7 | ground 1.4 | cluster 52.0 | feat 0.0 | total 58.5 ms (compute_fps 17.1)
+[INFO] [1795617370.714672495] [obstacle_perception]: [stats] pts_in=19200 after_filter=1349 ground=653 clusters=7 | tf 0.2 | filter 19.0 | ground 17.7 | cluster 331.4 | feat 0.0 | total 370.0 ms (compute_fps 4.0)
+[INFO] [1795617374.828397329] [rclcpp]: signal_handler(SIGINT/SIGTERM)

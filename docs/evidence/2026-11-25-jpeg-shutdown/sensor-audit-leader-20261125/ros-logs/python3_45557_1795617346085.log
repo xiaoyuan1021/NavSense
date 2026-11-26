@@ -1,0 +1,6 @@
+[INFO] [1795617346.730355101] [spawn_entity]: Spawn Entity started
+[INFO] [1795617346.732707572] [spawn_entity]: Loading entity XML from file /home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit-leader-20261125/waffle_depth.model
+[INFO] [1795617346.736900805] [spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[INFO] [1795617346.742478886] [spawn_entity]: Waiting for service /spawn_entity
+[INFO] [1795617350.675555794] [spawn_entity]: Calling service /spawn_entity
+[INFO] [1795617354.094592553] [spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [turtlebot3_waffle]

@@ -1,0 +1,60 @@
+{
+  "run_id": "20261119T072803Z-b13edef1",
+  "workspace": "/home/xiaoyuan/projects/navsense-validation-20261119",
+  "started_at": "2026-11-19T07:28:03+00:00",
+  "stage": "wait_first_depth",
+  "probe_ok": false,
+  "groups": [
+    {
+      "name": "simulation",
+      "pgid": 41072,
+      "signals": [
+        {
+          "signal": "SIGINT",
+          "grace_s": 10,
+          "at": "2026-11-19T07:29:35+00:00",
+          "stopped_within_grace": false
+        },
+        {
+          "signal": "SIGTERM",
+          "grace_s": 10,
+          "at": "2026-11-19T07:29:46+00:00",
+          "stopped_within_grace": true
+        }
+      ],
+      "stopped": true,
+      "returncode": -15,
+      "graceful": false
+    }
+  ],
+  "exit_code": 1,
+  "environment": {
+    "ROS_DOMAIN_ID": "89",
+    "ROS_LOCALHOST_ONLY": "1",
+    "DISPLAY": ":0",
+    "XAUTHORITY": "/run/user/1000/.mutter-Xwaylandauth.VZN5X3",
+    "TURTLEBOT3_MODEL": "waffle",
+    "GAZEBO_MASTER_URI": "http://127.0.0.1:11347",
+    "GAZEBO_MODEL_PATH": "/opt/ros/humble/share/turtlebot3_gazebo/models:/usr/share/gazebo-11/models:",
+    "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp"
+  },
+  "perception_share": "/home/xiaoyuan/projects/navsense-validation-20261119/install/ros/obstacle_perception/share/obstacle_perception",
+  "launch_command": [
+    "ros2",
+    "launch",
+    "/home/xiaoyuan/projects/navsense-validation-20261119/src/obstacle_perception/launch/system_simulation.launch.py",
+    "params_file:=/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit/nav2_vm.yaml",
+    "robot_sdf:=/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit/waffle_depth.model",
+    "slam:=False",
+    "headless:=True",
+    "use_rviz:=False"
+  ],
+  "parameters": "/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit/nav2_vm.yaml",
+  "robot_sdf": "/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit/waffle_depth.model",
+  "simulation_pgid": 41072,
+  "error": "TimeoutError: no depth frame within 90 wall seconds",
+  "all_owned_groups_stopped": true,
+  "graceful_shutdown": false,
+  "stop_signal": null,
+  "finished_at": "2026-11-19T07:29:46+00:00"
+}

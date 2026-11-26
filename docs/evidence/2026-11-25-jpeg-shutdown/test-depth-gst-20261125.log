@@ -1,0 +1,212 @@
+Internal ctest changing into directory: /home/xiaoyuan/projects/navsense-validation-20261119/build/depth-gst
+Test project /home/xiaoyuan/projects/navsense-validation-20261119/build/depth-gst
+      Start  1: DepthColorizer.AcceptsOnlyExplicitDepthEncodings
+ 1/28 Test  #1: DepthColorizer.AcceptsOnlyExplicitDepthEncodings ....................................   Passed    0.01 sec
+      Start  2: DepthColorizer.BothEncodingsByteOrdersAndPaddedRowsProduceKnownColors
+ 2/28 Test  #2: DepthColorizer.BothEncodingsByteOrdersAndPaddedRowsProduceKnownColors ...............   Passed    0.01 sec
+      Start  3: DepthColorizer.MarksNonPositiveAndNonFiniteDepthAsInvalid
+ 3/28 Test  #3: DepthColorizer.MarksNonPositiveAndNonFiniteDepthAsInvalid ...........................   Passed    0.01 sec
+      Start  4: DepthColorizer.SaturatesValidOutOfRangeValuesWithoutCountingThemInvalid
+ 4/28 Test  #4: DepthColorizer.SaturatesValidOutOfRangeValuesWithoutCountingThemInvalid .............   Passed    0.01 sec
+      Start  5: DepthColorizer.DefaultScaleIsFixedAndDoesNotStretchEachFrame
+ 5/28 Test  #5: DepthColorizer.DefaultScaleIsFixedAndDoesNotStretchEachFrame ........................   Passed    0.01 sec
+      Start  6: DepthColorizer.HandlesUnalignedSourceAndOwnsOutputBytes
+ 6/28 Test  #6: DepthColorizer.HandlesUnalignedSourceAndOwnsOutputBytes .............................   Passed    0.01 sec
+      Start  7: DepthColorizer.RejectsMalformedLayoutsBeforeDecoding
+ 7/28 Test  #7: DepthColorizer.RejectsMalformedLayoutsBeforeDecoding ................................   Passed    0.01 sec
+      Start  8: DepthColorizer.EnforcesPixelInputAndOutputBudgetsIncludingPadding
+ 8/28 Test  #8: DepthColorizer.EnforcesPixelInputAndOutputBudgetsIncludingPadding ...................   Passed    0.01 sec
+      Start  9: DepthColorizer.RejectsSizeOverflowWithoutAllocatingOrReadingSource
+ 9/28 Test  #9: DepthColorizer.RejectsSizeOverflowWithoutAllocatingOrReadingSource ..................   Passed    0.01 sec
+      Start 10: DepthColorizer.RejectsInvalidScaleAndZeroBudgets
+10/28 Test #10: DepthColorizer.RejectsInvalidScaleAndZeroBudgets ....................................   Passed    0.01 sec
+      Start 11: LatestFrameBuffer.OverwritesOldPendingFramesAndTakesOnlyLatest
+11/28 Test #11: LatestFrameBuffer.OverwritesOldPendingFramesAndTakesOnlyLatest ......................   Passed    0.01 sec
+      Start 12: LatestFrameBuffer.TakenFrameRemainsAliveWhileNewFramesArrive
+12/28 Test #12: LatestFrameBuffer.TakenFrameRemainsAliveWhileNewFramesArrive ........................   Passed    0.01 sec
+      Start 13: LatestFrameBuffer.CloseDiscardsPendingWorkAndRejectsFuturePublications
+13/28 Test #13: LatestFrameBuffer.CloseDiscardsPendingWorkAndRejectsFuturePublications ..............   Passed    0.01 sec
+      Start 14: LatestFrameBuffer.CloseWakesAllWaitingConsumers
+14/28 Test #14: LatestFrameBuffer.CloseWakesAllWaitingConsumers .....................................   Passed    0.01 sec
+      Start 15: LatestFrameBuffer.PublishingWakesConsumerWithoutClosing
+15/28 Test #15: LatestFrameBuffer.PublishingWakesConsumerWithoutClosing .............................   Passed    0.01 sec
+      Start 16: LatestFrameBuffer.EmptyPollAndInvalidArgumentsDoNotChangeCounters
+16/28 Test #16: LatestFrameBuffer.EmptyPollAndInvalidArgumentsDoNotChangeCounters ...................   Passed    0.01 sec
+      Start 17: LatestFrameBuffer.RejectsOversizedWaitsInsteadOfOverflowingDeadline
+17/28 Test #17: LatestFrameBuffer.RejectsOversizedWaitsInsteadOfOverflowingDeadline .................   Passed    0.01 sec
+      Start 18: LatestFrameBuffer.ConcurrentProducerConsumerPreserveOrderAndAccounting
+18/28 Test #18: LatestFrameBuffer.ConcurrentProducerConsumerPreserveOrderAndAccounting ..............   Passed    0.01 sec
+      Start 19: GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors
+19/28 Test #19: GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors ...............***Failed    0.15 sec
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors (110 ms)
+[----------] 1 test from GstreamerJpegEncoder (111 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (111 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors
+
+ 1 FAILED TEST
+
+      Start 20: GstreamerJpegEncoder.HandlesOddDimensionsAndCallerRowPadding
+20/28 Test #20: GstreamerJpegEncoder.HandlesOddDimensionsAndCallerRowPadding ........................***Failed    0.07 sec
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.HandlesOddDimensionsAndCallerRowPadding
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.HandlesOddDimensionsAndCallerRowPadding
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.HandlesOddDimensionsAndCallerRowPadding (34 ms)
+[----------] 1 test from GstreamerJpegEncoder (34 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (34 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.HandlesOddDimensionsAndCallerRowPadding
+
+ 1 FAILED TEST
+
+      Start 21: GstreamerJpegEncoder.ConsecutiveFramesHaveIncreasingPtsAndDistinctDecodedContents
+21/28 Test #21: GstreamerJpegEncoder.ConsecutiveFramesHaveIncreasingPtsAndDistinctDecodedContents ...***Failed    0.07 sec
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.ConsecutiveFramesHaveIncreasingPtsAndDistinctDecodedContents
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.ConsecutiveFramesHaveIncreasingPtsAndDistinctDecodedContents
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.ConsecutiveFramesHaveIncreasingPtsAndDistinctDecodedContents (33 ms)
+[----------] 1 test from GstreamerJpegEncoder (33 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (33 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.ConsecutiveFramesHaveIncreasingPtsAndDistinctDecodedContents
+
+ 1 FAILED TEST
+
+      Start 22: GstreamerJpegEncoder.ChangedDimensionsRequireNewEncoderWithoutPoisoningOldOne
+22/28 Test #22: GstreamerJpegEncoder.ChangedDimensionsRequireNewEncoderWithoutPoisoningOldOne .......***Failed    0.07 sec
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.ChangedDimensionsRequireNewEncoderWithoutPoisoningOldOne
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.ChangedDimensionsRequireNewEncoderWithoutPoisoningOldOne
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.ChangedDimensionsRequireNewEncoderWithoutPoisoningOldOne (32 ms)
+[----------] 1 test from GstreamerJpegEncoder (32 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (32 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.ChangedDimensionsRequireNewEncoderWithoutPoisoningOldOne
+
+ 1 FAILED TEST
+
+      Start 23: GstreamerJpegEncoder.InvalidLayoutsAreRejectedAndHealthyEncoderCanRecover
+23/28 Test #23: GstreamerJpegEncoder.InvalidLayoutsAreRejectedAndHealthyEncoderCanRecover ...........***Failed    0.07 sec
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.InvalidLayoutsAreRejectedAndHealthyEncoderCanRecover
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.InvalidLayoutsAreRejectedAndHealthyEncoderCanRecover
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.InvalidLayoutsAreRejectedAndHealthyEncoderCanRecover (31 ms)
+[----------] 1 test from GstreamerJpegEncoder (31 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (32 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.InvalidLayoutsAreRejectedAndHealthyEncoderCanRecover
+
+ 1 FAILED TEST
+
+      Start 24: GstreamerJpegEncoder.ConstructorEnforcesInputBudgetIncludingGstreamerAlignment
+24/28 Test #24: GstreamerJpegEncoder.ConstructorEnforcesInputBudgetIncludingGstreamerAlignment ......   Passed    0.05 sec
+      Start 25: GstreamerJpegEncoder.OversizedCallerPaddingIsRejectedBeforeEncoding
+25/28 Test #25: GstreamerJpegEncoder.OversizedCallerPaddingIsRejectedBeforeEncoding .................***Failed    0.07 sec
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.OversizedCallerPaddingIsRejectedBeforeEncoding
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.OversizedCallerPaddingIsRejectedBeforeEncoding
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.OversizedCallerPaddingIsRejectedBeforeEncoding (35 ms)
+[----------] 1 test from GstreamerJpegEncoder (35 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (36 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.OversizedCallerPaddingIsRejectedBeforeEncoding
+
+ 1 FAILED TEST
+
+      Start 26: GstreamerJpegEncoder.OutputBudgetFailureClosesEncoderAndExplainsCause
+26/28 Test #26: GstreamerJpegEncoder.OutputBudgetFailureClosesEncoderAndExplainsCause ...............   Passed    0.06 sec
+      Start 27: GstreamerJpegEncoder.CloseIsIdempotentAndReturnedJpegOwnsItsStorage
+27/28 Test #27: GstreamerJpegEncoder.CloseIsIdempotentAndReturnedJpegOwnsItsStorage .................***Failed    0.07 sec
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = GstreamerJpegEncoder.CloseIsIdempotentAndReturnedJpegOwnsItsStorage
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from GstreamerJpegEncoder
+[ RUN      ] GstreamerJpegEncoder.CloseIsIdempotentAndReturnedJpegOwnsItsStorage
+unknown file: Failure
+C++ exception with description "decoder produced no frame in 3s: No valid frames decoded before end of stream (../gst-libs/gst/video/gstvideodecoder.c(1416): gst_video_decoder_sink_event_default (): /GstPipeline:pipeline0/GstJpegDec:jpegdec0:
+no valid frames found)" thrown in the test body.
+[  FAILED  ] GstreamerJpegEncoder.CloseIsIdempotentAndReturnedJpegOwnsItsStorage (30 ms)
+[----------] 1 test from GstreamerJpegEncoder (30 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (31 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] GstreamerJpegEncoder.CloseIsIdempotentAndReturnedJpegOwnsItsStorage
+
+ 1 FAILED TEST
+
+      Start 28: GstreamerJpegEncoder.RejectsInvalidDimensionsOptionsAndExtremeTimeouts
+28/28 Test #28: GstreamerJpegEncoder.RejectsInvalidDimensionsOptionsAndExtremeTimeouts ..............   Passed    0.03 sec
+
+75% tests passed, 7 tests failed out of 28
+
+Total Test time (real) =   0.96 sec
+
+The following tests FAILED:
+	 19 - GstreamerJpegEncoder.Encodes160By120AsDecodableJpegWithExpectedColors (Failed)
+	 20 - GstreamerJpegEncoder.HandlesOddDimensionsAndCallerRowPadding (Failed)
+	 21 - GstreamerJpegEncoder.ConsecutiveFramesHaveIncreasingPtsAndDistinctDecodedContents (Failed)
+	 22 - GstreamerJpegEncoder.ChangedDimensionsRequireNewEncoderWithoutPoisoningOldOne (Failed)
+	 23 - GstreamerJpegEncoder.InvalidLayoutsAreRejectedAndHealthyEncoderCanRecover (Failed)
+	 25 - GstreamerJpegEncoder.OversizedCallerPaddingIsRejectedBeforeEncoding (Failed)
+	 27 - GstreamerJpegEncoder.CloseIsIdempotentAndReturnedJpegOwnsItsStorage (Failed)
+Errors while running CTest

@@ -3,6 +3,19 @@
 > 版本 v1.0 ｜ 2026-10-10 ｜ 目标：2027 届校招（机器人感知软件 / 嵌入式软件 / 视觉软件）
 > 本文档是**实现契约**。所有函数签名、消息定义、参数名以本文档为准；实现随时可改，签名改动必须回写本文档。
 
+### 2026-11-19 核心可靠性修订
+
+本节优先于下文早期骨架中对应的说明；复现命令与验证限制见 [CORE_VALIDATION.md](CORE_VALIDATION.md)。
+
+- 新增纯算法接口 `void validatePipelineConfig(const PipelineConfig&)`，非法配置抛出 `std::invalid_argument`。流水线构造及 `setConfig` 均校验；更新被拒绝时保留原配置。参数要求：所有浮点值有限，`voxel_leaf_size >= 0`（0 关闭降采样），ROI 逐轴最小值不大于最大值；地面阈值及迭代数大于 0，角度 `[0, 90)`，内点率 `[0, 1]`；聚类半径大于 0，`1 <= min_points <= max_points`；`max_obstacles > 0`，置信度 `[0, 1]`。方法名必须属于文中枚举。
+- ROS 节点在 ROI 下标访问及数值窄化前校验，错误时给出字段说明并非零退出。当前仅支持 `input_mode=pointcloud`、`thread_count=1`；项目声明的参数标为启动期只读，`ros2 param set` 明确拒绝修改，ROS 自带的 `use_sim_time` 不受此限制。`tf_timeout_s` 非负且可表示为 ROS duration；日志周期有限且大于 0。
+- `FeatureExtractor::Params` 在已有字段后新增 `std::optional<PlaneModel> ground_plane`。有可信地面时，在每个簇质心的 `(x,y)` 处求地面 z，再计算竖直高度；没有提供平面时仍支持已有的水平 `ground_z`。无可信或无效平面时高度为 0；参考原点仅影响水平距离。非法索引与非有限点不参与特征计算，无有效点的簇不发布。
+- 空指针和空点云输入均清空中间点云，避免访问到前一帧缓存。`StageTiming::total_ms` 是 `process()` 实测墙钟耗时，包含调试点云拆分和编排开销；节点再加 TF 耗时，仍不包含 ROS 消息转换和发布。阶段之和不等于总耗时。EWMA 用首帧初始化，`compute_fps` 仅是处理耗时折算吞吐率，不是传感器帧率。
+- RViz 包围盒使用 `(min_pt + max_pt) / 2` 为中心，障碍物消息中的 `centroid` 仍是有效点的质心。
+- `obstacle_perception_core` 只链接 PCL，TF 封装移入 `obstacle_perception_ros`。独立构建选项 `NAVSENSE_CORE_ONLY=ON` 无需 ROS；默认 ROS 构建仍安装并导出两库。直接链接 TF 封装的外部 CMake 调用方需链接 `obstacle_perception_ros`。
+- 聚类输入的 `indices` 按集合处理：越界、重复索引及非有限 XYZ 被忽略；手写、PCL 与 `regionQuery` 均采用此规则并返回原输入点云下标。手写 KD-Tree 仅对有效子集建树；非法查询点返回空邻居集合。在 VMware/PCL 1.12.1 上已先复现重复计数失败和 NaN 查询断言，再验证修复后全部聚类用例通过。
+- 新增 `benchmark_core` 固定输入基线工具，其输入、目标匹配、计时和输出完成约定见 [CORE_BENCHMARK.md](CORE_BENCHMARK.md)。独立的 [depth_debug_core](DEPTH_DEBUG_CORE.md) 目前只提供深度解码、伪彩与最新帧缓存，不改变现有 ROS 入口，也不表示浏览器视频已接通。
+
 ---
 
 ## 0. 一页速览

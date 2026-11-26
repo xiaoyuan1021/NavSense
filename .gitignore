@@ -35,6 +35,10 @@ output/
 *.csv
 *.log
 !docs/*.md
+!docs/evidence/2026-11-19-core-sensor/**/*.csv
+!docs/evidence/2026-11-19-core-sensor/**/*.log
+!docs/evidence/2026-11-25-jpeg-shutdown/**/*.log
+!docs/evidence/2026-11-25-video/**/*.log
 
 # ---- 系统 ----
 .DS_Store

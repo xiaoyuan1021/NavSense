@@ -1,0 +1,51 @@
+name: C++ perception and depth cores
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install standalone build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y cmake g++ libpcl-dev libgtest-dev
+      - name: Configure without ROS
+        run: >-
+          cmake -S src/obstacle_perception -B build/core
+          -DNAVSENSE_CORE_ONLY=ON -DBUILD_TESTING=ON
+          -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/core --parallel 2
+      - name: Test
+        run: ctest --test-dir build/core --output-on-failure
+      - name: Configure depth debug core
+        run: >-
+          cmake -S src/depth_debug_core -B build/depth-debug
+          -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build depth debug core
+        run: cmake --build build/depth-debug --parallel 2
+      - name: Test depth debug core
+        run: ctest --test-dir build/depth-debug --output-on-failure
+      - name: Install optional JPEG dependencies
+        run: >-
+          sudo apt-get install --no-install-recommends -y
+          libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+          gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-tools
+      - name: Configure optional JPEG encoder
+        run: >-
+          cmake -S src/depth_debug_core -B build/depth-gstreamer
+          -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+          -DDEPTH_DEBUG_WITH_GSTREAMER=ON
+          -DDEPTH_DEBUG_WITH_HTTP=ON
+      - name: Build and test JPEG worker and HTTP sockets
+        run: |
+          cmake --build build/depth-gstreamer --parallel 2
+          ctest --test-dir build/depth-gstreamer --output-on-failure

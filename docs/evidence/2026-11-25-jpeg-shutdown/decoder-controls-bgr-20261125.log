@@ -1,0 +1,7 @@
+错误：来自组件 /GstPipeline:pipeline0/GstVideoTestSrc:videotestsrc0：Internal data stream error.
+额外的调试信息：
+../libs/gst/base/gstbasesrc.c(3127): gst_base_src_loop (): /GstPipeline:pipeline0/GstVideoTestSrc:videotestsrc0:
+streaming stopped, reason not-negotiated (-4)
+错误: 管道不需要 preroll.
+BGR_ENCODE_I420_DECODE_EXIT=1
+ODD_I420_CODEC_EXIT=0

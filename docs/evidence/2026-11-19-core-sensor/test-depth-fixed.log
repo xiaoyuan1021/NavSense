@@ -1,0 +1,42 @@
+Internal ctest changing into directory: /home/xiaoyuan/projects/navsense-validation-20261119/build/depth
+Test project /home/xiaoyuan/projects/navsense-validation-20261119/build/depth
+      Start  1: DepthColorizer.AcceptsOnlyExplicitDepthEncodings
+ 1/18 Test  #1: DepthColorizer.AcceptsOnlyExplicitDepthEncodings ..........................   Passed    0.03 sec
+      Start  2: DepthColorizer.BothEncodingsByteOrdersAndPaddedRowsProduceKnownColors
+ 2/18 Test  #2: DepthColorizer.BothEncodingsByteOrdersAndPaddedRowsProduceKnownColors .....   Passed    0.03 sec
+      Start  3: DepthColorizer.MarksNonPositiveAndNonFiniteDepthAsInvalid
+ 3/18 Test  #3: DepthColorizer.MarksNonPositiveAndNonFiniteDepthAsInvalid .................   Passed    0.02 sec
+      Start  4: DepthColorizer.SaturatesValidOutOfRangeValuesWithoutCountingThemInvalid
+ 4/18 Test  #4: DepthColorizer.SaturatesValidOutOfRangeValuesWithoutCountingThemInvalid ...   Passed    0.02 sec
+      Start  5: DepthColorizer.DefaultScaleIsFixedAndDoesNotStretchEachFrame
+ 5/18 Test  #5: DepthColorizer.DefaultScaleIsFixedAndDoesNotStretchEachFrame ..............   Passed    0.02 sec
+      Start  6: DepthColorizer.HandlesUnalignedSourceAndOwnsOutputBytes
+ 6/18 Test  #6: DepthColorizer.HandlesUnalignedSourceAndOwnsOutputBytes ...................   Passed    0.02 sec
+      Start  7: DepthColorizer.RejectsMalformedLayoutsBeforeDecoding
+ 7/18 Test  #7: DepthColorizer.RejectsMalformedLayoutsBeforeDecoding ......................   Passed    0.02 sec
+      Start  8: DepthColorizer.EnforcesPixelInputAndOutputBudgetsIncludingPadding
+ 8/18 Test  #8: DepthColorizer.EnforcesPixelInputAndOutputBudgetsIncludingPadding .........   Passed    0.02 sec
+      Start  9: DepthColorizer.RejectsSizeOverflowWithoutAllocatingOrReadingSource
+ 9/18 Test  #9: DepthColorizer.RejectsSizeOverflowWithoutAllocatingOrReadingSource ........   Passed    0.02 sec
+      Start 10: DepthColorizer.RejectsInvalidScaleAndZeroBudgets
+10/18 Test #10: DepthColorizer.RejectsInvalidScaleAndZeroBudgets ..........................   Passed    0.04 sec
+      Start 11: LatestFrameBuffer.OverwritesOldPendingFramesAndTakesOnlyLatest
+11/18 Test #11: LatestFrameBuffer.OverwritesOldPendingFramesAndTakesOnlyLatest ............   Passed    0.02 sec
+      Start 12: LatestFrameBuffer.TakenFrameRemainsAliveWhileNewFramesArrive
+12/18 Test #12: LatestFrameBuffer.TakenFrameRemainsAliveWhileNewFramesArrive ..............   Passed    0.03 sec
+      Start 13: LatestFrameBuffer.CloseDiscardsPendingWorkAndRejectsFuturePublications
+13/18 Test #13: LatestFrameBuffer.CloseDiscardsPendingWorkAndRejectsFuturePublications ....   Passed    0.02 sec
+      Start 14: LatestFrameBuffer.CloseWakesAllWaitingConsumers
+14/18 Test #14: LatestFrameBuffer.CloseWakesAllWaitingConsumers ...........................   Passed    0.04 sec
+      Start 15: LatestFrameBuffer.PublishingWakesConsumerWithoutClosing
+15/18 Test #15: LatestFrameBuffer.PublishingWakesConsumerWithoutClosing ...................   Passed    0.03 sec
+      Start 16: LatestFrameBuffer.EmptyPollAndInvalidArgumentsDoNotChangeCounters
+16/18 Test #16: LatestFrameBuffer.EmptyPollAndInvalidArgumentsDoNotChangeCounters .........   Passed    0.03 sec
+      Start 17: LatestFrameBuffer.RejectsOversizedWaitsInsteadOfOverflowingDeadline
+17/18 Test #17: LatestFrameBuffer.RejectsOversizedWaitsInsteadOfOverflowingDeadline .......   Passed    0.02 sec
+      Start 18: LatestFrameBuffer.ConcurrentProducerConsumerPreserveOrderAndAccounting
+18/18 Test #18: LatestFrameBuffer.ConcurrentProducerConsumerPreserveOrderAndAccounting ....   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 18
+
+Total Test time (real) =   0.60 sec

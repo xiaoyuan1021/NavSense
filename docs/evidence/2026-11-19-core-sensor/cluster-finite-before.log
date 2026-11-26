@@ -1,0 +1,7 @@
+Running main() from ./googletest/src/gtest_main.cc
+Note: Google Test filter = Clustering.SkipsNonFinitePointsAndPreservesOriginalIndices
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Clustering
+[ RUN      ] Clustering.SkipsNonFinitePointsAndPreservesOriginalIndices
+test_cluster: ./kdtree/include/pcl/kdtree/impl/kdtree_flann.hpp:370: int pcl::KdTreeFLANN<PointT, Dist>::radiusSearch(const PointT&, double, pcl::Indices&, std::vector<float>&, unsigned int) const [with PointT = pcl::PointXYZ; Dist = flann::L2_Simple<float>; pcl::Indices = std::vector<int>]: Assertion `point_representation_->isValid (point) && "Invalid (NaN, Inf) point coordinates given to radiusSearch!"' failed.

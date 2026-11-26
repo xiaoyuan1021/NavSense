@@ -1,0 +1,20 @@
+Internal ctest changing into directory: /home/xiaoyuan/projects/navsense-validation-20261119/build/core
+Test project /home/xiaoyuan/projects/navsense-validation-20261119/build/core
+    Start 1: test_ground_segmentation
+1/7 Test #1: test_ground_segmentation .........   Passed    0.40 sec
+    Start 2: test_cluster
+2/7 Test #2: test_cluster .....................   Passed    0.26 sec
+    Start 3: test_pipeline
+3/7 Test #3: test_pipeline ....................   Passed    1.51 sec
+    Start 4: test_pipeline_config
+4/7 Test #4: test_pipeline_config .............   Passed    0.21 sec
+    Start 5: test_features
+5/7 Test #5: test_features ....................   Passed    0.10 sec
+    Start 6: test_stats
+6/7 Test #6: test_stats .......................   Passed    0.21 sec
+    Start 7: test_core_benchmark_cli
+7/7 Test #7: test_core_benchmark_cli ..........   Passed   13.47 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) =  16.19 sec

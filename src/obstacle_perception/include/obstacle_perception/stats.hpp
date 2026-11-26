@@ -20,7 +20,7 @@ class StageStats {
   // EWMA 平滑后的耗时
   const StageTiming& smoothed() const { return smoothed_; }
 
-  // 帧计数与平均 FPS
+  // 帧计数与按处理耗时折算的吞吐率（不代表接收/发布帧率）
   uint64_t frameCount() const { return frame_count_; }
   double averageFps() const;
 

@@ -1,0 +1,11 @@
+[INFO] [1795617352.613552164] [navsense_depth_driver]: Publishing camera info to [/camera/camera_info]
+[INFO] [1795617352.636382840] [navsense_depth_driver]: Publishing depth camera info to [/camera/depth/camera_info]
+[INFO] [1795617352.646738767] [navsense_depth_driver]: Publishing pointcloud to [/camera/depth/points]
+[INFO] [1795617354.440749411] [turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.287000m]
+[INFO] [1795617354.451704383] [turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[INFO] [1795617354.462431073] [turtlebot3_diff_drive]: Subscribed to [/cmd_vel]
+[INFO] [1795617354.502672062] [turtlebot3_diff_drive]: Advertise odometry on [/odom]
+[INFO] [1795617354.545533229] [turtlebot3_diff_drive]: Publishing odom transforms between [odom] and [base_footprint]
+[INFO] [1795617354.744698748] [turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[INFO] [1795617354.745063517] [turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[INFO] [1795617379.836597023] [rclcpp]: signal_handler(SIGINT/SIGTERM)

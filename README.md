@@ -4,7 +4,7 @@ NavSense 默认打开机器人建图工作台。在 VMware Ubuntu 桌面上，�
 
 ## 快速开始
 
-在 Ubuntu 桌面终端进入项目。首次运行或更新代码后，先编译工作区。仿真依赖见[系统运行说明](docs/SYSTEM_DEMO.md)。
+在 Ubuntu 桌面终端进入项目。首次运行或更新代码后，先编译工作区。仿真依赖见[系统运行说明](docs/SYSTEM_DEMO.md)，视频节点的 GStreamer 依赖见[深度视频说明](docs/DEPTH_VIDEO.md)。
 
 ```bash
 cd ~/projects/navsense
@@ -43,7 +43,21 @@ bash scripts/run_system.sh
 - **手写 vs PCL 双实现**：同一个模块两套实现，附带精度与耗时对比数据
 - **分阶段性能统计**：每帧输出 tf / filter / ground / cluster / feature 各阶段耗时
 - **无需硬件**：合成点云发布器按场景 JSON 生成可复现的测试数据，真值已知 → 可定量评估
-- **参数外置**：阈值走 ROS2 参数；当前节点启动时加载，动态更新回调尚未实现
+- **参数外置**：阈值走 ROS2 参数；启动时检查范围与组合关系，运行中明确拒绝修改，调整后需重启节点
+
+核心算法可通过 [独立 CMake 构建与回归测试](docs/CORE_VALIDATION.md) 在无 ROS 的 PCL 环境验证，另有输出逐帧 CSV/JSON 的[固定输入基线工具](docs/CORE_BENCHMARK.md)。[深度调试视频](docs/DEPTH_VIDEO.md)已实现 ROS 图像订阅、容量 1 缓存、独立工作线程、GStreamer JPEG 编码与 HTTP MJPEG 页面；合成 ROS/HTTP 集成检查已通过，真实 Gazebo 视频与浏览器显示仍在验证。
+
+2026-11-19 在既有 VMware Ubuntu 22.04.5 实测：
+
+- 独立感知核心构建成功，CTest **7/7** 入口通过（6 个 C++ 套件共 33 项 GTest，另 1 个 Python CLI 套件含 4 项检查）；独立深度核心 **18/18** 通过。
+- 默认 ROS 两包 colcon 构建成功，感知包 CTest **33/33**；[真实节点参数检查](docs/NODE_PARAMETER_CHECKS.md) **18/18** 通过，含只读验证和 SIGINT 正常退出。
+- Windows Python 全量回归 **324 项：317 项通过、7 项 Linux 专用检查跳过**，无失败。
+
+2026-11-25 复测：ROS CTest **34/34**、含 JPEG 编码器的深度模块 **28/28**；Windows **327 项：317 项通过、10 项 Linux 专用检查跳过**。Gazebo 采到 **11 组同步深度/点云/相机参数/障碍物数据、5 次 map TF**，但 Nav2 退出仍有内部强制终止，完整生命周期尚未通过。
+
+同日视频接入后，独立视频模块全新构建并通过 **48/48** 项（18 核心 + 10 编码器 + 10 工作线程 + 10 HTTP）；ROS 视频节点全新构建与安装成功。[合成 ROS/HTTP 报告](docs/evidence/2026-11-25-video/video-node-final-20261125/report.json)的 7 项检查全部通过，包含断流、时间回退、非法编码、HTTP 重连及实际 JPEG 解码，视频节点收到单次 SIGINT 后退出码为 0。这不代表 Gazebo/Nav2 整体正常退出或浏览器实测已通过。
+
+上述口径存在覆盖重叠，不相加。远端 CI 未执行，完整导航/巡检任务仍待验收；原始证据见 [11 月 19 日记录](docs/VALIDATION_2026_11_19.md)、[11 月 25 日记录](docs/VALIDATION_2026_11_25.md)和[实现状态](docs/IMPLEMENTATION_STATUS.md)。
 
 ## Obs3D 扩展进度
 
@@ -55,7 +69,7 @@ bash scripts/run_system.sh
 - 真实仿真深度链检查记录到 11 帧同时间戳数据，5 次 `map` TF 校验通过；ROS 观测源在 30 秒采样中输出 15 帧有效且定位合格的观测。
 - 一次真实系统试运行中，参考路线和变化路线各到达 2/2，随后进入复核；在 420 秒墙钟期限到达后主动取消，完整任务未通过验收。该次 `moved` 事件涉及背景对象，不能计作目标物体移动的正确检测。
 - 最新 PCL 仿真配置、0.5 m 关联阈值和候选收尾观察已完成代码与单元测试，尚未完成整条链路的 VM 复验。
-- 该版本在 Windows 共运行 281 项测试，279 项通过，2 项 Linux 专用检查跳过。
+- 该巡检版本当时在 Windows 共运行 281 项测试，279 项通过，2 项 Linux 专用检查跳过；本轮回归结果见上文。
 
 巡检窗口按“准备路线 → 记录现场 → 对比巡检 → 查看结果”组织操作。7 种界面状态、3 个设置抽屉页，以及 1040×720、1280×780 两种窗口尺寸加载检查无 QML 警告。
 
@@ -94,6 +108,8 @@ python -m unittest discover -s src/obstacle_perception/test -p test_synthetic_re
 |---|---|
 | `src/obstacle_perception_interfaces/` | 消息定义（`Obstacle`、`ObstacleArray`） |
 | `src/obstacle_perception/` | 感知节点与算法实现 |
+| `src/depth_debug_core/` | 独立深度伪彩、缓存及可选编码、工作线程、HTTP 库；由视频 ROS 包复用 |
+| `src/depth_debug_video/` | ROS 图像与障碍物订阅、视频状态及 MJPEG 节点 |
 | `docs/SPEC.md` | **项目规格书（实现契约，先读这个）** |
 | `docs/DESIGN.md` | 设计决策记录（每条决策 + 否掉的方案） |
 | `docs/ACCEPTANCE.md` | 验收清单与实测数据 |

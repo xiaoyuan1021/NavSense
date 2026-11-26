@@ -1,0 +1,19 @@
+test_exited_leader_skips_interrupt_and_terminates_orphan (test_system_supervisor.LinuxLaunchShutdownTests) ... ok
+test_forwarding_launcher_delivers_exactly_one_interrupt_to_child (test_system_supervisor.LinuxLaunchShutdownTests) ... ok
+test_ignored_signals_escalate_to_owned_group_kill (test_system_supervisor.LinuxLaunchShutdownTests) ... ok
+test_launcher_exit_does_not_hide_a_live_child_in_its_group (test_system_supervisor.LinuxOwnershipTests) ... ok
+test_workspace_lock_prevents_duplicates_and_can_be_reacquired (test_system_supervisor.LinuxOwnershipTests) ... ok
+test_hung_gui_is_forced_only_after_simulator_is_confirmed_stopped (test_system_supervisor.SupervisorTests) ... ok
+test_interrupt_allows_gui_cancellation_before_stopping_simulator (test_system_supervisor.SupervisorTests) ... ok
+test_interrupt_between_launches_does_not_start_gui (test_system_supervisor.SupervisorTests) ... ok
+test_missing_display_or_install_never_starts_processes (test_system_supervisor.SupervisorTests) ... ok
+test_normal_gui_close_stops_simulator_and_writes_success (test_system_supervisor.SupervisorTests) ... ok
+test_partial_startup_failure_still_stops_the_simulation (test_system_supervisor.SupervisorTests) ... ok
+test_signal_handler_only_records_first_request (test_system_supervisor.SupervisorTests) ... ok
+test_simulator_or_gui_launcher_failure_cleans_orphan_groups_and_fails (test_system_supervisor.SupervisorTests) ... ok
+test_terminal_hangup_uses_the_same_cooperative_shutdown (test_system_supervisor.SupervisorTests) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 2.891s
+
+OK

@@ -98,7 +98,7 @@ bool GroundSegmenter::fitPlaneRansac(const Cloud& cloud,
     return false;
   }
 
-  // 每次调用重置种子 → 同一输入永远同一输出（可复现，测试才能断言）
+  // 每次调用重置种子 → 同一输入永远同一输出（可复现，测试才能断言）；
   rng_.seed(params_.seed);
   std::uniform_int_distribution<std::size_t> dist(0, n - 1);
 

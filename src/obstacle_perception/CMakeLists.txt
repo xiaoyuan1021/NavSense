@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.8)
 project(obstacle_perception)
 
+option(NAVSENSE_CORE_ONLY "Build the perception algorithms and tests without ROS" OFF)
+
 if(POLICY CMP0074)
   cmake_policy(SET CMP0074 NEW)
 endif()
@@ -14,9 +16,109 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-# ---------- dependencies ----------
+# PCL: 只用 common/filters/search/kdtree/segmentation 这几块
+find_package(PCL REQUIRED COMPONENTS common filters search kdtree segmentation)
+
+# ---------- core library（算法与 ROS 解耦；测试直接链接它）----------
+add_library(obstacle_perception_core SHARED
+  src/pipeline.cpp
+  src/pipeline_config.cpp
+  src/point_filter.cpp
+  src/ground_segmentation.cpp
+  src/kdtree_cluster.cpp
+  src/obstacle_features.cpp
+  src/stats.cpp
+)
+
+target_include_directories(obstacle_perception_core PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+  ${PCL_INCLUDE_DIRS}
+)
+target_link_libraries(obstacle_perception_core PUBLIC ${PCL_LIBRARIES})
+target_compile_definitions(obstacle_perception_core PUBLIC ${PCL_DEFINITIONS})
+set_target_properties(obstacle_perception_core PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+
+set(NAVSENSE_REVISION "unknown")
+set(NAVSENSE_SOURCE_DIRTY "unknown")
+find_package(Git QUIET)
+if(GIT_FOUND)
+  execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    RESULT_VARIABLE revision_status OUTPUT_VARIABLE revision_output
+    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(revision_status EQUAL 0)
+    set(NAVSENSE_REVISION "${revision_output}")
+    execute_process(COMMAND ${GIT_EXECUTABLE} status --porcelain --untracked-files=normal
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+      RESULT_VARIABLE dirty_status OUTPUT_VARIABLE dirty_output
+      OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(dirty_status EQUAL 0)
+      if(dirty_output STREQUAL "")
+        set(NAVSENSE_SOURCE_DIRTY "false")
+      else()
+        set(NAVSENSE_SOURCE_DIRTY "true")
+      endif()
+    endif()
+  endif()
+endif()
+
+add_executable(benchmark_core tools/benchmark_core.cpp)
+target_link_libraries(benchmark_core PRIVATE obstacle_perception_core)
+target_compile_definitions(benchmark_core PRIVATE
+  NAVSENSE_COMPILER="${CMAKE_CXX_COMPILER_ID}"
+  NAVSENSE_COMPILER_VERSION="${CMAKE_CXX_COMPILER_VERSION}"
+  NAVSENSE_BUILD_TYPE="$<CONFIG>"
+  NAVSENSE_SYSTEM="${CMAKE_SYSTEM_NAME}"
+  NAVSENSE_PROCESSOR="${CMAKE_SYSTEM_PROCESSOR}"
+  NAVSENSE_REVISION="${NAVSENSE_REVISION}"
+  NAVSENSE_SOURCE_DIRTY="${NAVSENSE_SOURCE_DIRTY}"
+)
+
+set(NAVSENSE_CORE_TESTS
+  test_ground_segmentation
+  test_cluster
+  test_pipeline
+  test_pipeline_config
+  test_features
+  test_stats
+)
+
+function(navsense_add_benchmark_cli_test)
+  find_package(Python3 QUIET COMPONENTS Interpreter)
+  if(Python3_FOUND)
+    add_test(NAME test_core_benchmark_cli COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/check_core_benchmark.py
+      --executable $<TARGET_FILE:benchmark_core>)
+  endif()
+endfunction()
+
+# Standalone CMake build: no ament, ROS, Python, or generated message package.
+# Use an installed GTest; configuration never downloads dependencies.
+if(NAVSENSE_CORE_ONLY)
+  include(CTest)
+  if(BUILD_TESTING)
+    find_package(GTest REQUIRED)
+    foreach(test_name IN LISTS NAVSENSE_CORE_TESTS)
+      add_executable(${test_name} test/${test_name}.cpp)
+      target_link_libraries(${test_name} PRIVATE obstacle_perception_core GTest::Main)
+      add_test(NAME ${test_name} COMMAND ${test_name})
+    endforeach()
+    navsense_add_benchmark_cli_test()
+  endif()
+  install(TARGETS obstacle_perception_core benchmark_core
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin)
+  install(DIRECTORY include/ DESTINATION include
+    PATTERN "frame_transform.hpp" EXCLUDE)
+  return()
+endif()
+
+# ---------- ROS adapter and executable ----------
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rcl_interfaces REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -27,43 +129,24 @@ find_package(tf2_sensor_msgs REQUIRED)
 find_package(pcl_conversions REQUIRED)
 find_package(obstacle_perception_interfaces REQUIRED)
 
-# PCL: 只用 common/filters/search/kdtree/segmentation 这几块
-find_package(PCL REQUIRED COMPONENTS common filters search kdtree segmentation)
-
-# ---------- core library（算法与 ROS 解耦；测试直接链接它）----------
-add_library(obstacle_perception_core SHARED
-  src/pipeline.cpp
-  src/point_filter.cpp
-  src/ground_segmentation.cpp
-  src/kdtree_cluster.cpp
-  src/obstacle_features.cpp
-  src/frame_transform.cpp
-  src/stats.cpp
-)
-
-target_include_directories(obstacle_perception_core PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>
-  ${PCL_INCLUDE_DIRS}
-)
-target_link_libraries(obstacle_perception_core ${PCL_LIBRARIES})
-target_compile_definitions(obstacle_perception_core PUBLIC ${PCL_DEFINITIONS})
-
-ament_target_dependencies(obstacle_perception_core
-  rclcpp sensor_msgs geometry_msgs std_msgs visualization_msgs
-  tf2 tf2_ros tf2_sensor_msgs pcl_conversions obstacle_perception_interfaces
-)
+add_library(obstacle_perception_ros SHARED src/frame_transform.cpp)
+target_link_libraries(obstacle_perception_ros obstacle_perception_core)
+ament_target_dependencies(obstacle_perception_ros rclcpp tf2 tf2_ros)
 
 # ---------- node executable ----------
 add_executable(obstacle_perception_node
   src/obstacle_perception_node.cpp
 )
-target_link_libraries(obstacle_perception_node obstacle_perception_core)
-ament_target_dependencies(obstacle_perception_node rclcpp)
+target_link_libraries(obstacle_perception_node obstacle_perception_ros)
+ament_target_dependencies(obstacle_perception_node
+  rclcpp rcl_interfaces sensor_msgs geometry_msgs std_msgs visualization_msgs
+  tf2 tf2_ros tf2_sensor_msgs pcl_conversions obstacle_perception_interfaces)
 
 install(TARGETS
     obstacle_perception_core
+    obstacle_perception_ros
     obstacle_perception_node
+    benchmark_core
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
@@ -122,6 +205,7 @@ install(FILES data/ablation_manifest.json DESTINATION share/${PROJECT_NAME}/data
 # ---------- tests ----------
 if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  navsense_add_benchmark_cli_test()
   add_test(NAME test_slam_map_store COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_slam_map_store.py -v)
   add_test(NAME test_manual_drive_watchdog COMMAND ${Python3_EXECUTABLE} -m unittest discover
@@ -136,6 +220,8 @@ if(BUILD_TESTING)
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_ros_observations.py -v)
   add_test(NAME test_simulation_scene COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_simulation_scene.py -v)
+  add_test(NAME test_simulation_perception_probe COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_simulation_perception_probe.py -v)
   add_test(NAME test_system_supervisor COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_system_supervisor.py -v)
   add_test(NAME test_runtime_journal COMMAND ${Python3_EXECUTABLE} -m unittest discover
@@ -149,7 +235,6 @@ if(BUILD_TESTING)
   add_test(NAME test_mapping_session COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_mapping_session.py -v)
   find_package(ament_cmake_gtest REQUIRED)
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_synthetic_replay
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_synthetic_replay.py -v)
@@ -190,17 +275,13 @@ if(BUILD_TESTING)
     COMMAND ${Python3_EXECUTABLE} -m unittest discover
       -s ${CMAKE_CURRENT_SOURCE_DIR}/test -p test_reference_store.py -v)
 
-  ament_add_gtest(test_ground_segmentation test/test_ground_segmentation.cpp)
-  target_link_libraries(test_ground_segmentation obstacle_perception_core)
-
-  ament_add_gtest(test_cluster test/test_cluster.cpp)
-  target_link_libraries(test_cluster obstacle_perception_core)
-
-  ament_add_gtest(test_pipeline test/test_pipeline.cpp)
-  target_link_libraries(test_pipeline obstacle_perception_core)
+  foreach(test_name IN LISTS NAVSENSE_CORE_TESTS)
+    ament_add_gtest(${test_name} test/${test_name}.cpp)
+    target_link_libraries(${test_name} obstacle_perception_core)
+  endforeach()
 endif()
 
 ament_export_include_directories(include)
-ament_export_libraries(obstacle_perception_core)
-ament_export_dependencies(rclcpp sensor_msgs tf2_ros pcl_conversions obstacle_perception_interfaces)
+ament_export_libraries(obstacle_perception_core obstacle_perception_ros)
+ament_export_dependencies(PCL rclcpp sensor_msgs tf2 tf2_ros pcl_conversions obstacle_perception_interfaces)
 ament_package()

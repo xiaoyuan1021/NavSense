@@ -1,0 +1,89 @@
+{
+  "run_id": "20261119T073233Z-d9f0f52c",
+  "workspace": "/home/xiaoyuan/projects/navsense-validation-20261119",
+  "started_at": "2026-11-19T07:32:33+00:00",
+  "stage": "sampled",
+  "probe_ok": true,
+  "groups": [
+    {
+      "name": "probe",
+      "pgid": 41698,
+      "signals": [],
+      "stopped": true,
+      "returncode": 0,
+      "graceful": true
+    },
+    {
+      "name": "simulation",
+      "pgid": 41439,
+      "signals": [
+        {
+          "signal": "SIGINT",
+          "grace_s": 10,
+          "at": "2026-11-19T07:33:59+00:00",
+          "stopped_within_grace": false
+        },
+        {
+          "signal": "SIGTERM",
+          "grace_s": 10,
+          "at": "2026-11-19T07:34:09+00:00",
+          "stopped_within_grace": true
+        }
+      ],
+      "stopped": true,
+      "returncode": -15,
+      "graceful": false
+    }
+  ],
+  "exit_code": 1,
+  "environment": {
+    "ROS_DOMAIN_ID": "89",
+    "ROS_LOCALHOST_ONLY": "0",
+    "DISPLAY": ":0",
+    "XAUTHORITY": "/run/user/1000/.mutter-Xwaylandauth.VZN5X3",
+    "TURTLEBOT3_MODEL": "waffle",
+    "GAZEBO_MASTER_URI": "http://127.0.0.1:11347",
+    "GAZEBO_MODEL_PATH": "/opt/ros/humble/share/turtlebot3_gazebo/models:/usr/share/gazebo-11/models:",
+    "RMW_IMPLEMENTATION": "rmw_cyclonedds_cpp"
+  },
+  "perception_share": "/home/xiaoyuan/projects/navsense-validation-20261119/install/ros/obstacle_perception/share/obstacle_perception",
+  "launch_command": [
+    "ros2",
+    "launch",
+    "/home/xiaoyuan/projects/navsense-validation-20261119/src/obstacle_perception/launch/system_simulation.launch.py",
+    "params_file:=/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit-network/nav2_vm.yaml",
+    "robot_sdf:=/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit-network/waffle_depth.model",
+    "slam:=False",
+    "headless:=True",
+    "use_rviz:=False"
+  ],
+  "parameters": "/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit-network/nav2_vm.yaml",
+  "robot_sdf": "/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit-network/waffle_depth.model",
+  "simulation_pgid": 41439,
+  "first_depth": {
+    "topic": "/camera/depth/image_raw",
+    "width": 160,
+    "height": 120,
+    "encoding": "32FC1",
+    "step": 640,
+    "data_bytes": 76800,
+    "is_bigendian": 0,
+    "frame_id": "camera_depth_optical_frame",
+    "stamp_ns": 861000000,
+    "wait_wall_s": 43.377450533997035
+  },
+  "probe_command": [
+    "/usr/bin/python3",
+    "/home/xiaoyuan/projects/navsense-validation-20261119/src/obstacle_perception/test/check_simulation_perception.py",
+    "--duration",
+    "60",
+    "--output",
+    "/home/xiaoyuan/projects/navsense-validation-20261119/reports/sensor-audit-network/sensor-report.json"
+  ],
+  "probe_pgid": 41698,
+  "probe_returncode": 0,
+  "all_owned_groups_stopped": true,
+  "graceful_shutdown": false,
+  "stop_signal": null,
+  "finished_at": "2026-11-19T07:34:13+00:00"
+}
